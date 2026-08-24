@@ -1,0 +1,45 @@
+[det-sensor-broad] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("attack detection" | "anomaly detection" | "intrusion detection" | "attack diagnosis" | "fault detection and isolation")
+
+[det-actuator-broad] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("actuator attack" | "command injection" | "control signal injection" | "PWM injection" | "actuator command manipulation") + ("attack detection" | "anomaly detection" | "intrusion detection" | "attack diagnosis" | "fault detection and isolation")
+
+[det-invariant] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("control invariant" | "physical invariant" | "physics-based detection" | "dynamics consistency")
+
+[det-residual] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("observer residual" | "unknown input observer" | "Kalman filter residual" | "innovation sequence" | "secure state estimation")
+
+[det-cross-sensor] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("sensor fusion consistency" | "multi-sensor consistency" | "cross-modal consistency" | "sensor redundancy")
+
+[det-perception] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("perception attack detection" | "LiDAR spoofing detection" | "camera spoofing detection" | "adversarial perception defense")
+
+[det-signal-auth] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("signal authentication" | "GNSS authentication" | "navigation message authentication" | "physical-layer authentication" | "RF fingerprinting")
+
+[det-runtime-monitor] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("runtime monitoring" | "runtime verification" | "specification monitoring" | "signal temporal logic monitoring" | "safety monitor")
+
+[det-side-channel] (detection)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("actuator attack" | "command injection" | "control signal injection" | "PWM injection" | "actuator command manipulation") + ("side-channel monitoring" | "power side channel actuator")
+
+[rec-sensor-broad] (recovery)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("attack recovery" | "resilient control" | resilience | mitigation | "safe recovery" | "state reconstruction")
+
+[rec-actuator-broad] (recovery)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("actuator attack" | "command injection" | "control signal injection" | "PWM injection" | "actuator command manipulation") + ("attack recovery" | "resilient control" | resilience | mitigation | "safe recovery" | "state reconstruction")
+
+[rec-state-replacement] (recovery)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("state reconstruction under attack" | "software sensor" | "checkpoint and recovery" | "sensor value recovery")
+
+[rec-controller-replacement] (recovery)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("recovery controller" | "fallback controller" | "safety controller" | "controller switching" | "simplex architecture")
+
+[rec-surrogate] (recovery)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("surrogate controller" | "feed-forward controller" | "parallel control")
+
+[rec-hybrid] (recovery)
+("autonomous robot" | "robotic vehicle" | "autonomous mobile robot" | "mobile robot" | "autonomous vehicle" | "unmanned aerial vehicle" | UAV | drone | quadrotor | "unmanned ground vehicle") + ("sensor attack" | "sensor spoofing" | "GPS spoofing" | "GNSS spoofing" | "false data injection" | "signal injection" | "acoustic injection" | "replay attack" | jamming | "sensor deception" | "adversarial perturbation") + ("diagnosis-guided recovery" | "attack diagnosis and recovery")
+

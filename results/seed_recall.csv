@@ -1,0 +1,8 @@
+phase,seed,found,found_by,venue
+detection,Detecting Attacks Against Robotic Vehicles: A Control Invariant Approach,True,det-invariant,CCS
+detection,SAVIOR: Securing Autonomous Vehicles with Robust Physical Invariants,True,snowball:backward,USENIX Security
+detection,Drift with Devil: Security of Multi-Sensor Fusion based Localization,True,snowball:backward,USENIX Security
+recovery,Software-based Realtime Recovery from Sensor Attacks on Robotic Vehicles,True,rec-state-replacement,RAID
+recovery,PID-Piper: Recovering Robotic Vehicles from Physical Attacks,True,snowball:backward,DSN
+recovery,Diagnosis-guided Attack Recovery for Securing Robotic Vehicles,True,det-sensor-broad;rec-sensor-broad,AsiaCCS
+recovery,SpecGuard: Specification Aware Recovery for Robotic Autonomous Vehicles,True,snowball:forward,CCS

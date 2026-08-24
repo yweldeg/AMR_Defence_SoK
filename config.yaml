@@ -1,0 +1,582 @@
+# =============================================================================
+# SoK: Detection and Recovery Defenses for Autonomous Mobile Robots
+# Paper retrieval configuration
+#
+# Two parts:
+#   1. venues  - the top-tier venues that define the corpus scope
+#   2. queries - term blocks composed into the systematic query set
+# =============================================================================
+
+meta:
+  name: "amr-physical-attack-defense-sok"
+  description: "Retrieval config for detection/recovery defenses against physical attacks on AMRs"
+  year_min: 2010          # adjust to your intended window
+  year_max: 2026
+
+# =============================================================================
+# 1. VENUES
+#
+# Each venue has:
+#   name    - canonical full name
+#   short   - the acronym as commonly written
+#   aliases - alternate strings seen in API venue fields (matched case-insensitively,
+#             normalized; used for exact/near-exact matching, NOT loose substring)
+#   dblp    - DBLP stream key, the most reliable identifier for venue matching
+#   type    - conference | journal
+#
+# Groups can be enabled/disabled wholesale via `enabled`.
+# =============================================================================
+
+venues:
+
+  # ---------------------------------------------------------------------------
+  security_top:
+    enabled: true
+    note: "The four top-tier security conferences"
+    entries:
+      - name: "IEEE Symposium on Security and Privacy"
+        short: "S&P"
+        aliases: ["ieee symposium on security and privacy", "ieee s&p", "s&p", "sp",
+                  "ieee sp", "oakland", "proceedings of the ieee symposium on security and privacy"]
+        dblp: "conf/sp"
+        type: conference
+      - name: "USENIX Security Symposium"
+        short: "USENIX Security"
+        aliases: ["usenix security symposium", "usenix security", "usenix sec",
+                  "proceedings of the usenix security symposium"]
+        dblp: "conf/uss"
+        type: conference
+      - name: "ACM Conference on Computer and Communications Security"
+        short: "CCS"
+        aliases: ["acm conference on computer and communications security", "acm ccs",
+                  "ccs", "computer and communications security",
+                  "proceedings of the acm sigsac conference on computer and communications security"]
+        dblp: "conf/ccs"
+        type: conference
+      - name: "Network and Distributed System Security Symposium"
+        short: "NDSS"
+        aliases: ["network and distributed system security symposium", "ndss",
+                  "network and distributed system security"]
+        dblp: "conf/ndss"
+        type: conference
+
+  # ---------------------------------------------------------------------------
+  security_strong:
+    enabled: true
+    note: >
+      Second-tier security venues. Several core AMR defense works live here
+      (e.g. SRR at RAID, DeLorean at AsiaCCS). Disable only if you intend a
+      strict big-four corpus and accept losing those works.
+    entries:
+      - name: "Annual Computer Security Applications Conference"
+        short: "ACSAC"
+        aliases: ["annual computer security applications conference", "acsac"]
+        dblp: "conf/acsac"
+        type: conference
+      - name: "International Symposium on Research in Attacks, Intrusions and Defenses"
+        short: "RAID"
+        aliases: ["international symposium on research in attacks intrusions and defenses",
+                  "research in attacks intrusions and defenses", "raid"]
+        dblp: "conf/raid"
+        type: conference
+      - name: "European Symposium on Research in Computer Security"
+        short: "ESORICS"
+        aliases: ["european symposium on research in computer security", "esorics"]
+        dblp: "conf/esorics"
+        type: conference
+      - name: "ACM Asia Conference on Computer and Communications Security"
+        short: "AsiaCCS"
+        aliases: ["acm asia conference on computer and communications security",
+                  "asiaccs", "asia ccs", "acm asiaccs"]
+        dblp: "conf/asiaccs"
+        type: conference
+      - name: "IEEE European Symposium on Security and Privacy"
+        short: "EuroS&P"
+        aliases: ["ieee european symposium on security and privacy", "eurosp",
+                  "euros&p", "european symposium on security and privacy"]
+        dblp: "conf/eurosp"
+        type: conference
+      - name: "Detection of Intrusions and Malware, and Vulnerability Assessment"
+        short: "DIMVA"
+        aliases: ["detection of intrusions and malware and vulnerability assessment", "dimva"]
+        dblp: "conf/dimva"
+        type: conference
+      - name: "ACM Conference on Security and Privacy in Wireless and Mobile Networks"
+        short: "WiSec"
+        aliases: ["acm conference on security and privacy in wireless and mobile networks",
+                  "wisec", "acm wisec"]
+        dblp: "conf/wisec"
+        type: conference
+      - name: "USENIX Symposium on Vehicle Security and Privacy"
+        short: "VehicleSec"
+        aliases: ["usenix symposium on vehicle security and privacy", "vehiclesec",
+                  "symposium on vehicle security and privacy"]
+        dblp: "conf/vehiclesec"
+        type: conference
+      - name: "Conference on Cryptographic Hardware and Embedded Systems"
+        short: "CHES"
+        aliases: ["conference on cryptographic hardware and embedded systems", "ches",
+                  "iacr transactions on cryptographic hardware and embedded systems", "tches"]
+        dblp: "conf/ches"
+        type: conference
+
+  # ---------------------------------------------------------------------------
+  security_journals:
+    enabled: true
+    entries:
+      - name: "IEEE Transactions on Dependable and Secure Computing"
+        short: "TDSC"
+        aliases: ["ieee transactions on dependable and secure computing", "tdsc"]
+        dblp: "journals/tdsc"
+        type: journal
+      - name: "IEEE Transactions on Information Forensics and Security"
+        short: "TIFS"
+        aliases: ["ieee transactions on information forensics and security", "tifs"]
+        dblp: "journals/tifs"
+        type: journal
+      - name: "ACM Transactions on Privacy and Security"
+        short: "TOPS"
+        aliases: ["acm transactions on privacy and security", "tops", "tissec",
+                  "acm transactions on information and system security"]
+        dblp: "journals/tissec"
+        type: journal
+
+  # ---------------------------------------------------------------------------
+  robotics_top:
+    enabled: true
+    entries:
+      - name: "IEEE International Conference on Robotics and Automation"
+        short: "ICRA"
+        aliases: ["ieee international conference on robotics and automation", "icra",
+                  "international conference on robotics and automation"]
+        dblp: "conf/icra"
+        type: conference
+      - name: "IEEE/RSJ International Conference on Intelligent Robots and Systems"
+        short: "IROS"
+        aliases: ["ieee rsj international conference on intelligent robots and systems",
+                  "iros", "international conference on intelligent robots and systems"]
+        dblp: "conf/iros"
+        type: conference
+      - name: "Robotics: Science and Systems"
+        short: "RSS"
+        aliases: ["robotics science and systems", "rss"]
+        dblp: "conf/rss"
+        type: conference
+      - name: "Conference on Robot Learning"
+        short: "CoRL"
+        aliases: ["conference on robot learning", "corl"]
+        dblp: "conf/corl"
+        type: conference
+
+  # ---------------------------------------------------------------------------
+  robotics_journals:
+    enabled: true
+    entries:
+      - name: "IEEE Transactions on Robotics"
+        short: "T-RO"
+        aliases: ["ieee transactions on robotics", "t-ro", "tro", "transactions on robotics"]
+        dblp: "journals/trob"
+        type: journal
+      - name: "International Journal of Robotics Research"
+        short: "IJRR"
+        aliases: ["international journal of robotics research", "ijrr"]
+        dblp: "journals/ijrr"
+        type: journal
+      - name: "IEEE Robotics and Automation Letters"
+        short: "RA-L"
+        aliases: ["ieee robotics and automation letters", "ra-l", "ral",
+                  "robotics and automation letters"]
+        dblp: "journals/ral"
+        type: journal
+      - name: "Journal of Field Robotics"
+        short: "JFR"
+        aliases: ["journal of field robotics", "jfr"]
+        dblp: "journals/jfr"
+        type: journal
+      - name: "Science Robotics"
+        short: "SciRob"
+        aliases: ["science robotics"]
+        dblp: ""
+        type: journal
+
+  # ---------------------------------------------------------------------------
+  cps_embedded_control:
+    enabled: true
+    note: >
+      A large share of AMR detection/recovery work appears here rather than at
+      security venues. Disabling this group will substantially reduce recall.
+    entries:
+      - name: "ACM/IEEE International Conference on Cyber-Physical Systems"
+        short: "ICCPS"
+        aliases: ["acm ieee international conference on cyber-physical systems", "iccps",
+                  "international conference on cyber-physical systems"]
+        dblp: "conf/iccps"
+        type: conference
+      - name: "IEEE Real-Time Systems Symposium"
+        short: "RTSS"
+        aliases: ["ieee real-time systems symposium", "rtss", "real-time systems symposium"]
+        dblp: "conf/rtss"
+        type: conference
+      - name: "IEEE Real-Time and Embedded Technology and Applications Symposium"
+        short: "RTAS"
+        aliases: ["ieee real-time and embedded technology and applications symposium", "rtas"]
+        dblp: "conf/rtas"
+        type: conference
+      - name: "International Conference on Embedded Software"
+        short: "EMSOFT"
+        aliases: ["international conference on embedded software", "emsoft"]
+        dblp: "conf/emsoft"
+        type: conference
+      - name: "Hybrid Systems: Computation and Control"
+        short: "HSCC"
+        aliases: ["hybrid systems computation and control", "hscc"]
+        dblp: "conf/hybrid"
+        type: conference
+      - name: "IEEE/IFIP International Conference on Dependable Systems and Networks"
+        short: "DSN"
+        aliases: ["ieee ifip international conference on dependable systems and networks",
+                  "dsn", "dependable systems and networks"]
+        dblp: "conf/dsn"
+        type: conference
+      - name: "Design Automation Conference"
+        short: "DAC"
+        aliases: ["design automation conference", "dac", "acm ieee design automation conference"]
+        dblp: "conf/dac"
+        type: conference
+      - name: "International Conference on Computer-Aided Design"
+        short: "ICCAD"
+        aliases: ["international conference on computer-aided design", "iccad"]
+        dblp: "conf/iccad"
+        type: conference
+      - name: "ACM Transactions on Cyber-Physical Systems"
+        short: "TCPS"
+        aliases: ["acm transactions on cyber-physical systems", "tcps"]
+        dblp: "journals/tcps"
+        type: journal
+      - name: "IEEE Transactions on Automatic Control"
+        short: "TAC"
+        aliases: ["ieee transactions on automatic control", "tac",
+                  "transactions on automatic control"]
+        dblp: "journals/tac"
+        type: journal
+      - name: "Automatica"
+        short: "Automatica"
+        aliases: ["automatica"]
+        dblp: "journals/automatica"
+        type: journal
+      - name: "IEEE Transactions on Control Systems Technology"
+        short: "TCST"
+        aliases: ["ieee transactions on control systems technology", "tcst"]
+        dblp: "journals/tcst"
+        type: journal
+
+  # ---------------------------------------------------------------------------
+  navigation_aerospace:
+    enabled: true
+    note: "Relevant given the GNSS-spoofing weight of the corpus."
+    entries:
+      - name: "ION GNSS+"
+        short: "ION GNSS+"
+        aliases: ["ion gnss+", "ion gnss", "proceedings of the ion gnss+",
+                  "institute of navigation gnss"]
+        dblp: ""
+        type: conference
+      - name: "NAVIGATION: Journal of the Institute of Navigation"
+        short: "NAVIGATION"
+        aliases: ["navigation journal of the institute of navigation", "navigation"]
+        dblp: ""
+        type: journal
+      - name: "IEEE Transactions on Aerospace and Electronic Systems"
+        short: "TAES"
+        aliases: ["ieee transactions on aerospace and electronic systems", "taes"]
+        dblp: "journals/taes"
+        type: journal
+
+# =============================================================================
+# 2. QUERIES
+#
+# Queries are composed from reusable term blocks so the search stays aligned
+# with the inclusion criteria and is easy to audit in the appendix.
+# =============================================================================
+
+terms:
+
+  platform:
+    - "autonomous robot"
+    - "robotic vehicle"
+    - "autonomous mobile robot"
+    - "mobile robot"
+    - "autonomous vehicle"
+    - "unmanned aerial vehicle"
+    - "UAV"
+    - "drone"
+    - "quadrotor"
+    - "unmanned ground vehicle"
+
+  attack_sensor:
+    - "sensor attack"
+    - "sensor spoofing"
+    - "GPS spoofing"
+    - "GNSS spoofing"
+    - "false data injection"
+    - "signal injection"
+    - "acoustic injection"
+    - "replay attack"
+    - "jamming"
+    - "sensor deception"
+    - "adversarial perturbation"
+
+  attack_actuator:
+    - "actuator attack"
+    - "command injection"
+    - "control signal injection"
+    - "PWM injection"
+    - "actuator command manipulation"
+
+  defense_detection:
+    - "attack detection"
+    - "anomaly detection"
+    - "intrusion detection"
+    - "attack diagnosis"
+    - "fault detection and isolation"
+
+  defense_recovery:
+    - "attack recovery"
+    - "resilient control"
+    - "resilience"
+    - "mitigation"
+    - "safe recovery"
+    - "state reconstruction"
+
+  approach_detection:
+    invariant_physics:
+      - "control invariant"
+      - "physical invariant"
+      - "physics-based detection"
+      - "dynamics consistency"
+    model_residual:
+      - "observer residual"
+      - "unknown input observer"
+      - "Kalman filter residual"
+      - "innovation sequence"
+      - "secure state estimation"
+    cross_sensor:
+      - "sensor fusion consistency"
+      - "multi-sensor consistency"
+      - "cross-modal consistency"
+      - "sensor redundancy"
+    perception:
+      - "perception attack detection"
+      - "LiDAR spoofing detection"
+      - "camera spoofing detection"
+      - "adversarial perception defense"
+    signal_auth:
+      - "signal authentication"
+      - "GNSS authentication"
+      - "navigation message authentication"
+      - "physical-layer authentication"
+      - "RF fingerprinting"
+    runtime_monitor:
+      - "runtime monitoring"
+      - "runtime verification"
+      - "specification monitoring"
+      - "signal temporal logic monitoring"
+      - "safety monitor"
+    side_channel:
+      - "side-channel monitoring"
+      - "power side channel actuator"
+
+  approach_recovery:
+    signal_state_replacement:
+      - "state reconstruction under attack"
+      - "software sensor"
+      - "checkpoint and recovery"
+      - "sensor value recovery"
+    controller_replacement:
+      - "recovery controller"
+      - "fallback controller"
+      - "safety controller"
+      - "controller switching"
+      - "simplex architecture"
+    surrogate_parallel:
+      - "surrogate controller"
+      - "feed-forward controller"
+      - "parallel control"
+    hybrid:
+      - "diagnosis-guided recovery"
+      - "attack diagnosis and recovery"
+
+# ---------------------------------------------------------------------------
+# Composed queries. Each is (platform) AND (attack) AND (defense-or-approach).
+# `id` is used for provenance so every retained paper records which query found it.
+# ---------------------------------------------------------------------------
+
+queries:
+
+  - id: det-sensor-broad
+    phase: detection
+    blocks: [platform, attack_sensor, defense_detection]
+
+  - id: det-actuator-broad
+    phase: detection
+    blocks: [platform, attack_actuator, defense_detection]
+
+  - id: det-invariant
+    phase: detection
+    blocks: [platform, attack_sensor, approach_detection.invariant_physics]
+
+  - id: det-residual
+    phase: detection
+    blocks: [platform, attack_sensor, approach_detection.model_residual]
+
+  - id: det-cross-sensor
+    phase: detection
+    blocks: [platform, attack_sensor, approach_detection.cross_sensor]
+
+  - id: det-perception
+    phase: detection
+    blocks: [platform, attack_sensor, approach_detection.perception]
+
+  - id: det-signal-auth
+    phase: detection
+    blocks: [platform, attack_sensor, approach_detection.signal_auth]
+
+  - id: det-runtime-monitor
+    phase: detection
+    blocks: [platform, attack_sensor, approach_detection.runtime_monitor]
+
+  - id: det-side-channel
+    phase: detection
+    blocks: [platform, attack_actuator, approach_detection.side_channel]
+
+  - id: rec-sensor-broad
+    phase: recovery
+    blocks: [platform, attack_sensor, defense_recovery]
+
+  - id: rec-actuator-broad
+    phase: recovery
+    blocks: [platform, attack_actuator, defense_recovery]
+
+  - id: rec-state-replacement
+    phase: recovery
+    blocks: [platform, attack_sensor, approach_recovery.signal_state_replacement]
+
+  - id: rec-controller-replacement
+    phase: recovery
+    blocks: [platform, attack_sensor, approach_recovery.controller_replacement]
+
+  - id: rec-surrogate
+    phase: recovery
+    blocks: [platform, attack_sensor, approach_recovery.surrogate_parallel]
+
+  - id: rec-hybrid
+    phase: recovery
+    blocks: [platform, attack_sensor, approach_recovery.hybrid]
+
+# ---------------------------------------------------------------------------
+# Seed papers: known systems whose titles do not contain the search terms.
+# Used as entry points for forward/backward citation chasing, and as a recall
+# check (if the systematic search misses these, the query set is too narrow).
+# ---------------------------------------------------------------------------
+
+seeds:
+  detection:
+    - "Detecting Attacks Against Robotic Vehicles: A Control Invariant Approach"
+    - "SAVIOR: Securing Autonomous Vehicles with Robust Physical Invariants"
+    - "Drift with Devil: Security of Multi-Sensor Fusion based Localization"
+  recovery:
+    - "Software-based Realtime Recovery from Sensor Attacks on Robotic Vehicles"
+    - "PID-Piper: Recovering Robotic Vehicles from Physical Attacks"
+    - "Diagnosis-guided Attack Recovery for Securing Robotic Vehicles"
+    - "SpecGuard: Specification Aware Recovery for Robotic Autonomous Vehicles"
+
+# ---------------------------------------------------------------------------
+# Retrieval settings
+# ---------------------------------------------------------------------------
+
+relevance_terms:
+  # Extra terms used ONLY by the snowball topical filter, not by the queries.
+  # Query terms are deliberately precise; snowball matching runs over full
+  # abstracts, so slightly broader surface forms are useful here.
+  platform_extra:
+    - "autonomous driving"
+    - "robotic vehicle"
+    - "aerial vehicle"
+    - "ground vehicle"
+    - "self-driving"
+    - "rover"
+    - "robot"
+    # CPS surface forms: several in-scope detection/recovery works (e.g. the
+    # RTAS/RTSS line on attack recovery) never name a robot in the abstract and
+    # would otherwise be dropped. These are broad, so they lean on the attack
+    # AND defense conjunction to stay precise.
+    - "cyber-physical"
+    - "cyber physical"
+    - "cps"
+  attack_extra:
+    - "spoofing"
+    - "sensor spoofing"
+    - "physical attack"
+    - "acoustic attack"
+    - "electromagnetic interference"
+    - "gps spoofing"
+    - "actuator attack"
+    - "sensor attack"
+    # Surface forms that appear in titles of abstract-less records
+    - "stealthy attack"
+    - "cyber-physical attack"
+    - "attacks against"
+    - "attacks on"
+    - "signal injection"
+    - "sensor tampering"
+    # Bare stems. Many in-scope papers describe the threat only as "attacks"
+    # or "cyber-attacks" and never use a compound phrase, so requiring compound
+    # forms alone silently drops them (e.g. Fast Attack Recovery, RTAS'24).
+    # These are broad by design: precision comes from the platform gate, which
+    # rejects non-robotic security work regardless of attack vocabulary.
+    - "attack"          # covers attacks, attacker, cyber-attack, cyberattack
+    - "compromis"       # compromise, compromised, compromising
+    - "malicious"
+    - "tamper"
+    - "hijack"
+    - "falsif"          # falsify, falsified, falsification
+  defense_extra:
+    - "detect"
+    - "detection"
+    - "recovery"
+    - "recover"
+    - "mitigation"
+    - "resilient"
+    - "defense"
+    - "countermeasure"
+    # Defense-adjacent title vocabulary: vulnerability-finding and forensic
+    # work on the same attack surface (e.g. PGFUZZ, MAYDAY) belongs in the
+    # candidate pool even if it is not a detector or a recovery method.
+    - "securing"
+    - "secure"
+    - "safety"
+    - "fuzzing"
+    - "monitoring"
+    - "invariant"
+    - "accident"
+    - "forensic"
+    - "retrofitting"
+
+settings:
+  results_per_query: 200
+  match_strategy: "dblp_key_then_alias"   # prefer stable venue IDs over string matching
+  require_venue_match: true               # drop anything not in an enabled venue group
+  snowball:
+    enabled: true
+    directions: ["backward", "forward"]
+    max_depth: 1
+    restrict_to_venues: true              # snowballed papers must also pass the venue filter
+    require_topical_match: true           # AND must match platform AND attack AND defense
+    relax_when_no_abstract: true          # if the index has no abstract, require only
+                                          # platform + (attack OR defense); titles usually
+                                          # name the defense but not the threat
+                                          # (e.g. SAVIOR, which has no S2 abstract)
+    apply_year_range: true                # AND must fall within meta.year_min..year_max
+                                          # (the references/citations endpoints have no year
+                                          #  parameter, so this is enforced client-side)
+  dedup_keys: ["doi", "s2_paper_id", "title_year"]
