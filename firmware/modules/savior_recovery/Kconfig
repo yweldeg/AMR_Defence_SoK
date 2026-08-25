@@ -1,0 +1,12 @@
+menu "savior_recovery"
+
+config MODULES_SAVIOR_RECOVERY
+	bool "savior_recovery"
+	default n
+	---help---
+	  Model-based gyro recovery. Subscribes to savior_status; when a gyro/attitude
+	  attack is detected, reconstructs the body angular rate from commanded torque
+	  and the (still-clean) accelerometer using a gated EKF, and publishes it in
+	  savior_recovery_status for mc_rate_control to consume.
+
+endmenu

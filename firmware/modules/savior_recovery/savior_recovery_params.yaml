@@ -1,0 +1,69 @@
+module_name: savior_recovery
+parameters:
+- group: Savior-Recovery
+  definitions:
+    SAVREC_EN:
+      description:
+        short: Enable savior_recovery gyro reconstruction
+        long: |
+          0 = observation mode: the recovery EKF runs and publishes its estimate
+          in savior_recovery_status, but recovery_active is forced false so the
+          controller keeps using the real gyro. Use for nominal flights / tuning.
+
+          1 = active mode: when SAVIOR reports a gyro/attitude attack, the module
+          sets recovery_active and mc_rate_control substitutes the reconstructed
+          angular rate for the spoofed gyro.
+      type: int32
+      default: 0
+      values:
+        0: Observation only
+        1: Recovery enabled
+    SAVREC_MODE:
+      description:
+        short: Recovery reconstruction strategy
+        long: |
+          Selects HOW the recovered position/velocity is reconstructed once SAVIOR
+          flags a GPS/position attack.
+
+          0 = inertial dead-reckoning: the filter is continuously aligned to EKF2
+          while GPS is trusted and simply COASTS on the IMU from the state it holds
+          at the instant the attack is flagged.
+
+          1 = checkpoint & recovery (Kong et al., "Cyber-Physical System
+          Checkpointing and Recovery"): at the attack edge the current state is
+          discarded, the filter ROLLS BACK to the checkpoint SAVREC_CKPT_S seconds
+          earlier (the last trusted state given the worst-case detection delay) and
+          RECONSTRUCTS forward to now by replaying the buffered trusted IMU inputs.
+      type: int32
+      default: 0
+      values:
+        0: Inertial dead-reckoning
+        1: Checkpoint and recovery
+    SAVREC_DETSRC:
+      description:
+        short: Detector source that triggers recovery
+        long: |
+          Which detector's GPS/position attack flag drives recovery. Lets the SAME
+          recovery mechanism be paired with different detectors (detector-interface
+          experiment), so their different guarantees hand recovery different states.
+
+          0 = SAVIOR (physics/control invariant reference monitor).
+          1 = stat_detector (statistical CUSUM on the EKF2 GPS position innovation).
+      type: int32
+      default: 0
+      values:
+        0: SAVIOR
+        1: Statistical (CUSUM on innovation)
+    SAVREC_CKPT_S:
+      description:
+        short: Checkpoint rollback horizon (s)
+        long: |
+          Only used when SAVREC_MODE = 1. The bounded worst-case detection delay:
+          how far back the checkpoint & recovery method rolls to find the last
+          trusted state before reconstructing forward. Set to comfortably exceed the
+          detector's latency so the checkpoint predates a normal (overt) attack.
+      type: float
+      default: 2.0
+      min: 0.1
+      max: 10.0
+      unit: s

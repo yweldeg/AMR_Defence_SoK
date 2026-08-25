@@ -1,0 +1,11 @@
+menu "stat_detector"
+
+config MODULES_STAT_DETECTOR
+	bool "stat_detector"
+	default n
+	---help---
+	  Statistical (model/observer-residual) attack detector: a CUSUM on the EKF2
+	  GPS horizontal position innovation. Non-invariant counterpart to SAVIOR,
+	  used to pair the same checkpoint recovery with a different detector.
+
+endmenu

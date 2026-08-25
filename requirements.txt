@@ -1,0 +1,8 @@
+# Python packages for the harness, mission, injector, and analysis.
+# Install into the virtualenv referenced by SITL_VENV_ACTIVATE (see README.md),
+# or into the interpreter you run the harness with.
+mavsdk        # mission_runner.py (offboard control + mission)
+pymavlink     # gps_spf_injector.py (param_set spoof injection)
+pyulog        # analyze_flight.py (reads PX4 ULog flight logs)
+numpy         # analysis
+pandas        # analysis + harness metric extraction

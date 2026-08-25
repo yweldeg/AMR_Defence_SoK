@@ -1,0 +1,36 @@
+module_name: stat_detector
+parameters:
+- group: Stat-Detector
+  definitions:
+    STATDET_EN:
+      description:
+        short: Enable the statistical detector
+        long: |
+          0 = disabled (publishes a silent status). 1 = run the CUSUM over the EKF2
+          GPS position innovation and raise the (latched) attack flag on a crossing.
+      type: int32
+      default: 1
+      values:
+        0: Disabled
+        1: Enabled
+    STATDET_ALLOW:
+      description:
+        short: CUSUM per-sample allowance (m)
+        long: |
+          Per-sample GPS position innovation treated as normal noise; only the excess
+          above this accumulates. Larger = less sensitive.
+      type: float
+      default: 1.5
+      min: 0.0
+      max: 20.0
+      unit: m
+    STATDET_THRESH:
+      description:
+        short: CUSUM alarm threshold (m)
+        long: |
+          Accumulated innovation (above the allowance) at which the attack flag latches.
+      type: float
+      default: 40.0
+      min: 1.0
+      max: 500.0
+      unit: m

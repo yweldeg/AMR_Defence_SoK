@@ -1,0 +1,9 @@
+menu "SAVIOR"
+
+config MODULES_SAVIOR
+	bool "savior"
+	default n
+	---help---
+	  SAVIOR reference monitor module (CUSUM on EKF residuals).
+
+endmenu
