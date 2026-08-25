@@ -199,15 +199,6 @@ time(attack onset); and, during the recovery-active window, the reconstruction e
 * **SITL is not bit-reproducible.** Gazebo/EKF2 timing and the IMU noise model are
   stochastic, so reruns of the same configuration will not be byte-identical.
 
-* **Which numbers are stable.** The stealthy checkpoint shift (how far the vehicle is
-  displaced before detection) is set by ramp geometry and is close to deterministic
-  (run-to-run spread of a few tenths of a metre). The **recovery-termination** distance
-  is much more variable: with the IMU-noise model enabled, the in-run bias is drawn
-  fresh each power-on (turn-on bias + a Gauss–Markov dynamic bias), so the free-inertial
-  drift during the recovery coast differs in magnitude *and sign* between runs, and its
-  standard deviation grows with the coast duration. Report the recovery-termination
-  distance as a mean ± std over repeated runs (≥ 5 recommended), not a single value.
-
 * **IMU-noise model.** A stock SITL IMU is near-ideal and does not drift, so without the
   model in `firmware/model/` the recovery reconstruction holds flat rather than drifting.
   The supplied levels (~10 °/hr gyro bias instability, ~0.5 mg accel) are
