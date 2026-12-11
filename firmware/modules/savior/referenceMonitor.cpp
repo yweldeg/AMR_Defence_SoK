@@ -181,7 +181,12 @@ void ReferenceMonitor::run()
 {
 	int sensor_combined_sub = orb_subscribe(ORB_ID(sensor_combined));
 	int vehicle_magnetometer_sub = orb_subscribe(ORB_ID(vehicle_magnetometer));
-	int sensor_gps_sub = orb_subscribe(ORB_ID(sensor_gps));
+	// Read the SELECTED/blended GPS fix, not raw sensor_gps instance 0. In SITL
+	// instance 0 is the clean sim GPS, so reading it made SAVIOR blind to the HIL
+	// spoof; the spoof lands in the blended vehicle_gps_position (which is what
+	// stat_detector watches and why it sees the attack). Same struct, so nothing
+	// downstream changes.
+	int sensor_gps_sub = orb_subscribe(ORB_ID(vehicle_gps_position));
 	int actuator_motors_sub = orb_subscribe(ORB_ID(actuator_motors));
 	if (sensor_combined_sub < 0 || vehicle_magnetometer_sub < 0 ||
 	    sensor_gps_sub < 0 || actuator_motors_sub < 0) {
@@ -304,7 +309,7 @@ void ReferenceMonitor::run()
 		orb_check(sensor_gps_sub, &gps_updated);
 
 		if (gps_updated) {
-			if (orb_copy(ORB_ID(sensor_gps), sensor_gps_sub, &gps) == PX4_OK) {
+			if (orb_copy(ORB_ID(vehicle_gps_position), sensor_gps_sub, &gps) == PX4_OK) {
 
 				const double lat = (double)gps.latitude_deg;
 				const double lon = (double)gps.longitude_deg;
@@ -436,7 +441,12 @@ void ReferenceMonitor::run()
 
 			status.attack_detected = inputs_ready && attackDetected();
 			status.compromised_state = compromised_state;
+			// Per-component detection signals, so each attack type can be wired to its
+			// own recovery: GPS/position (states 6-8, bit1) and IMU/attitude (states
+			// 0-5, bit0). savior_recovery (a position recovery) consumes the GPS one;
+			// a future IMU recovery subscribes to imu_spoofing_detected.
 			status.gps_spoofing_detected = status.attack_detected && (compromised_state & 0x2);
+			status.imu_spoofing_detected = status.attack_detected && (compromised_state & 0x1);
 
 			float max_residual = 0.f;
 			float max_cusum = 0.f;

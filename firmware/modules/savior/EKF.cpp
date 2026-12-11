@@ -1,9 +1,9 @@
 //
 //  EFK_functions.cpp
-//  SAVIOR reference monitor
+//  DroneReferenceMonitor
 //
-//  Reimplementation of a SAVIOR-style physics reference monitor.
-//  Identifying header removed for double-blind review.
+//  Created by Raul on 1/17/19.
+//  Copyright © 2019 Raul. All rights reserved.
 //
 
 // jacobian of the drone
@@ -31,32 +31,41 @@ static double CUSUM[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 // climbs to ~0.2-0.33 -- starts accumulating once it clears the noise. This is the
 // sensible middle: faster than the old large margins (~1.7 s latency) without the
 // twitchiness of firing before the attack. Position states (6-8) unchanged.
-double b[9] = {0.03,
-	       0.03,
-	       0.07,
-	       0.12,
-	       0.13,
-	       0.17,
-	       0.220957   + .8,
-	       0.292812   + 1,
-	       0.0619515  + .3
+// Tuned from a measured CLEAN mission (x500, ~5 m/s cruise, northbound climb).
+// Each b[i] is set ABOVE that flight's peak absolute residual for state i, so the
+// benign maneuver (hard forward accel + climb) does not accumulate, while the
+// attack residual still clears it. Clean peaks were:
+//   yaw 0.22, q 0.45, pos_x(north) 2.23; all others well under the old b[].
+// pos_y(east)/pos_z stay as-is: clean residuals there are ~0.03/0.10, so an
+// east/vertical spoof trips them cleanly without a maneuver false-positive.
+// Bounds relaxed 3x: on a GPS-only attack, benign maneuvers were pushing the
+// attitude/rate (and clean-GPS position) residuals past these slack floors and
+// tripping a false "compromised" on parts that were never attacked. 3x margin
+// keeps benign flight under the floor; the real spoof residual is far larger.
+static constexpr double B_RELAX = 3.0;
+double b[9] = {0.03       * B_RELAX,
+	       0.08       * B_RELAX,
+	       0.30       * B_RELAX,
+	       0.12       * B_RELAX,
+	       0.60       * B_RELAX,
+	       0.20       * B_RELAX,
+	       3.0        * B_RELAX,
+	       (0.292812  + 1) * B_RELAX,
+	       (0.0619515 + .3) * B_RELAX
 	      };
 
 //threshhold
-// Attitude/rate states (0-5): a moderate accumulation (~2-3 cycles of clear excess
-// residual) trips detection -- fast enough to engage recovery shortly after the
-// attack signal emerges, but not so low that a single benign spike past b[] fires
-// it. Together with the b[] above this fires within ~0.5 s of the attack instead
-// of ~1.7 s, without the pre-attack false positives. Position states left as-is.
-double threshold[9] = {0.15,
-		       0.15,
-		       0.15,
-		       0.15,
-		       0.15,
-		       0.15,
-		       1.220957,
-		       1.292812,
-		       5.0619515
+// Uniform CUSUM alarm threshold of 1.0 across all 9 states: the accumulated excess
+// residual (above the per-state slack b[]) at which detection latches.
+double threshold[9] = {1.0,
+		       1.0,
+		       1.0,
+		       1.0,
+		       1.0,
+		       1.0,
+		       1.0,
+		       1.0,
+		       1.0
 		      };
 
 //std::fstream dataFile("residual.txt",std::ios::out);
@@ -66,6 +75,18 @@ bool systemCompromised = false;
 // recovery module) can read SAVIOR's detector state. Index order matches the
 // 9-state sensor vector: 0-2 roll/pitch/yaw, 3-5 p/q/r, 6-8 x/y/z.
 static double last_residual[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+// Sustained GPS-attack flag (stat_detector style). SAVIOR's residual is an
+// innovation on a GPS-fusing EKF, so a steady spoof is absorbed and only the
+// onset/offset spike. To get a SUSTAINED on/off we stop fusing GPS once the
+// position CUSUM fires: states 6-11 (position + velocity) then coast on the
+// IMU+thrust model, so the innovation stays large for the whole attack. We
+// clear once the position residual settles back within the dead-reckoning
+// tolerance (GPS agrees with the coasted estimate again = attack over).
+static bool gps_attack_active = false;
+static int  gps_clear_count   = 0;
+static constexpr int    GPS_CLEAR_SAMPLES = 10;   // ~2 s at the 5 Hz detector rate
+static constexpr double GPS_CLEAR_RESID   = 5.0;  // m: position residual that counts as "GPS normal"
 
 static double clamp_scalar(double value, double min_value, double max_value)
 {
@@ -338,6 +359,10 @@ void cusum(double residual[9])
 		}
 	}
 
+	// Live (non-latching): reflect the CURRENT over-threshold state each cycle so
+	// the published attack_detected is a sustained on/off, not a one-way latch.
+	systemCompromised = false;
+
 	for (int i = 0; i < 9; i++) {
 		if (CUSUM[i] > threshold[i]) {
 			systemCompromised = true;
@@ -433,11 +458,16 @@ void EKF(double sensors[9][1], double controls[4], double dt)
 	double Iy = 0.02166666666666667;
 	double Iz = 0.04000000000000001;
 	double m = 2.0;
-	double kd = 0.0;
+	double kd = 0.1;   // linear drag rate (1/s): sim has no body drag, but the rotor
+	                   // plugin's rotorDragCoefficient (8.06e-5) ~= 0.12/s at hover
+	                   // (4 rotors, w~770). A small nonzero value, not pure free-coast.
 	double dragf = 1.3677728e-07;
 	double thrustf = 8.54858e-06;
 	double control_bias = 0.0;
 	double L = 0.174;
+	double maxRotVel = 1000.0;   // rad/s at full command (x500 SDF maxRotVelocity). actuator_motors
+	                             // is normalized 0-1, but thrustf/dragf are per rotor-speed-squared,
+	                             // so the per-motor term must be omega^2 = (command * maxRotVel)^2.
 	double g = 9.8;
 
 	if (dt <= 0 || !std::isfinite(dt)) {
@@ -604,18 +634,22 @@ void EKF(double sensors[9][1], double controls[4], double dt)
 	double motor[4] = {0, 0, 0, 0};
 
 	for (int i = 0; i < 4; ++i) {
-		motor[i] = controls[i] - control_bias;
+		// actuator_motors feeds a NORMALIZED 0-1 command, but thrustf/dragf are per
+		// rotor-speed-SQUARED. Convert: omega = command * maxRotVel, per-motor term = omega^2.
+		// Without this the modeled thrust is ~1e6 too small, so the EKF believes the drone is
+		// in freefall and the dead-reckoning coast collapses (position freezes at attack onset).
+		double cmd = controls[i] - control_bias;
 
-		if (!std::isfinite(motor[i])) {
-			motor[i] = 0.0;
+		if (!std::isfinite(cmd)) {
+			cmd = 0.0;
 		}
 
-		motor[i] = (motor[i] < 0.0) ? 0.0 : motor[i];
+		cmd = (cmd < 0.0) ? 0.0 : cmd;
+		const double omega = cmd * maxRotVel;
+		motor[i] = omega * omega;
 	}
 
-	// Controls are treated as the same physical quantity used by the original SAVIOR model:
-	// rotor-speed-squared-like motor terms. Therefore total thrust is the sum of per-motor
-	// thrusts. The previous extra factor of 4 double-counted the motors and distorted the z model.
+	// Total thrust is the sum of the per-motor rotor-speed-squared thrusts (thrustf * omega^2).
 	T = thrustf * (motor[0] + motor[1] + motor[2] + motor[3]);
 
 	double F[12][12] = {
@@ -777,6 +811,24 @@ void EKF(double sensors[9][1], double controls[4], double dt)
 
 	inverseMatrix(S_full, Sinv_full);
 	multiplyMatrices<12>(P_pred, Sinv_full, K_full);
+
+	// Coast under a detected GPS attack: drop the GPS position/velocity channels
+	// (states 6-11) from the Kalman gain so those states dead-reckon on the
+	// IMU+thrust model. Zeroing both the rows and the columns means the spoofed
+	// position/velocity neither corrects nor is corrected, while attitude/rate
+	// fusion (states 0-5) is untouched. This keeps the position innovation large
+	// for the whole attack (sustained detection) instead of letting the EKF
+	// absorb the spoof. gps_attack_active is set after the CUSUM below, so this
+	// uses the previous cycle's decision (one-step lag at 5 Hz, negligible).
+	if (gps_attack_active) {
+		for (int i = 0; i < 12; ++i) {
+			for (int j = 6; j < 12; ++j) {
+				K_full[i][j] = 0.0;
+				K_full[j][i] = 0.0;
+			}
+		}
+	}
+
 	multiplyMatrices<12>(K_full, residuals_full, KRes_full);
 
 	for (int i = 0; i < 12; ++i) {
@@ -826,6 +878,34 @@ void EKF(double sensors[9][1], double controls[4], double dt)
 
 	cusum(residual_abs);
 
+	// --- Sustained GPS-attack on/off (stat_detector style) --------------------
+	// ON when any position CUSUM (states 6-8) is over threshold. While ON we coast
+	// GPS (the K-gain gate above), so the position residual stays large and the
+	// flag holds for the whole attack. Clear only after the position residual has
+	// settled back under GPS_CLEAR_RESID for GPS_CLEAR_SAMPLES in a row -- i.e. the
+	// GPS matches the coasted estimate again, so the attack has stopped. On clear,
+	// zero the position CUSUM so the detector re-arms clean and re-fuses GPS.
+	{
+		const bool pos_over = (CUSUM[6] > threshold[6]) || (CUSUM[7] > threshold[7])
+				      || (CUSUM[8] > threshold[8]);
+		double pos_res = residual_abs[6];
+		if (residual_abs[7] > pos_res) { pos_res = residual_abs[7]; }
+		if (residual_abs[8] > pos_res) { pos_res = residual_abs[8]; }
+
+		if (!gps_attack_active) {
+			if (pos_over) { gps_attack_active = true; gps_clear_count = 0; }
+
+		} else if (pos_res < GPS_CLEAR_RESID) {
+			if (++gps_clear_count >= GPS_CLEAR_SAMPLES) {
+				gps_attack_active = false;
+				CUSUM[6] = CUSUM[7] = CUSUM[8] = 0.0;
+			}
+
+		} else {
+			gps_clear_count = 0;
+		}
+	}
+
 	for (int i = 0; i < 9; ++i) {
 		last_residual[i] = residual_abs[i];
 	}
@@ -839,7 +919,9 @@ void EKF(double sensors[9][1], double controls[4], double dt)
 
 bool attackDetected()
 {
-	return systemCompromised;
+	// Live on/off: any state over threshold now, OR a GPS attack still being
+	// coasted (held through the clear window until GPS re-agrees).
+	return systemCompromised || gps_attack_active;
 }
 
 // Mirror SAVIOR's detector state for the SaviorStatus publisher and the recovery

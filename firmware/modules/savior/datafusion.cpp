@@ -1,9 +1,9 @@
 //
 //  datafusion.cpp
-//  SAVIOR reference monitor
+//  DroneReferenceMonitor
 //
-//  Reimplementation of a SAVIOR-style physics reference monitor.
-//  Identifying header removed for double-blind review.
+//  Created by Raul on 1/17/19.
+//  Copyright © 2019 Raul. All rights reserved.
 //
 
 #include "functions.h"

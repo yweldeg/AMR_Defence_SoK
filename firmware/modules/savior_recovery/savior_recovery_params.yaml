@@ -49,11 +49,38 @@ parameters:
 
           0 = SAVIOR (physics/control invariant reference monitor).
           1 = stat_detector (statistical CUSUM on the EKF2 GPS position innovation).
+          2 = PID-Piper (CUSUM on the |y_ML - y_PID| attitude residual; requires
+          PIDPIPER_EN=1 so the pid_piper module publishes attack_detected).
       type: int32
       default: 0
       values:
         0: SAVIOR
         1: Statistical (CUSUM on innovation)
+        2: PID-Piper (attitude residual CUSUM)
+    SAVREC_FORCE:
+      description:
+        short: Forced-detection override (RQ1 latency sweep)
+        long: |
+          Lets the harness invoke recovery at a CONTROLLED latency instead of
+          waiting for a real detector to fire, so detection latency becomes the
+          directly swept independent variable (RQ1).
+
+          -1 = normal: recovery is driven by the detector selected by
+               SAVREC_DETSRC (default operational behaviour).
+           0 = forced mode armed but not engaged: the real detector is ignored
+               and recovery is held off (nothing fires early).
+           1 = forced mode engaged: recovery triggers immediately; the 0 -> 1
+               edge is the synthetic detection.
+
+          The harness sets 0 at mission start and flips to 1 at attack onset plus
+          the target latency. Real detectors keep running and logging while
+          forced, so their natural latency is still recorded for comparison.
+      type: int32
+      default: -1
+      values:
+        -1: Normal (detector-driven)
+        0: Forced, armed
+        1: Forced, engaged
     SAVREC_CKPT_S:
       description:
         short: Checkpoint rollback horizon (s)

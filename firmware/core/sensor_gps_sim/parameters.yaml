@@ -1,0 +1,86 @@
+module_name: sensor_gps_sim
+parameters:
+- group: Sensors
+  definitions:
+    SENS_EN_GPSSIM:
+      description:
+        short: Enable simulated GPS sinstance
+      type: enum
+      values:
+        0: Disabled
+        1: Enabled
+      default: 0
+      reboot_required: true
+      min: 0
+      max: 1
+- group: Simulator
+  definitions:
+    SIM_GPS_USED:
+      description:
+        short: simulated GPS number of satellites used
+      type: int32
+      default: 10
+      min: 0
+      max: 50
+    SIM_GPS_SPF_N:
+      description:
+        short: Simulated GPS spoof offset North
+        long: |
+          Constant NED north metre offset added to the published simulated GPS
+          position (not the groundtruth). Runtime position-spoof injection for
+          recovery testing. 0 = no spoof.
+      type: float
+      default: 0.0
+      unit: m
+      min: -1000.0
+      max: 1000.0
+    SIM_GPS_SPF_E:
+      description:
+        short: Simulated GPS spoof offset East
+        long: Constant NED east metre offset added to the published simulated GPS position. 0 = no spoof.
+      type: float
+      default: 0.0
+      unit: m
+      min: -1000.0
+      max: 1000.0
+    SIM_GPS_SPF_D:
+      description:
+        short: Simulated GPS spoof offset Down
+        long: Constant NED down metre offset added to the published simulated GPS position. 0 = no spoof.
+      type: float
+      default: 0.0
+      unit: m
+      min: -1000.0
+      max: 1000.0
+    SIM_GPS_SVF_N:
+      description:
+        short: Simulated GPS stealth-drift velocity spoof North
+        long: |
+          NED north velocity spoof (m/s) added to the published simulated GPS
+          velocity AND integrated into an accumulating position offset, so the
+          spoofed position and velocity stay consistent (a coordinated slow
+          drift the EKF accepts). Set back to 0 to freeze the accumulated
+          offset. 0 = no drift.
+      type: float
+      default: 0.0
+      unit: m/s
+      min: -100.0
+      max: 100.0
+    SIM_GPS_SVF_E:
+      description:
+        short: Simulated GPS stealth-drift velocity spoof East
+        long: NED east velocity spoof (m/s), integrated into the position offset. 0 = no drift.
+      type: float
+      default: 0.0
+      unit: m/s
+      min: -100.0
+      max: 100.0
+    SIM_GPS_SVF_D:
+      description:
+        short: Simulated GPS stealth-drift velocity spoof Down
+        long: NED down velocity spoof (m/s), integrated into the position offset. 0 = no drift.
+      type: float
+      default: 0.0
+      unit: m/s
+      min: -100.0
+      max: 100.0

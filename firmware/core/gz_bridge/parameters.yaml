@@ -1,0 +1,99 @@
+module_name: gz_bridge
+parameters:
+- group: Simulation
+  definitions:
+    SIM_GZ_EN_LIDAR:
+      description:
+        short: Enable laser/lidar sensors in Gazebo bridge
+      type: enum
+      values:
+        0: Disabled
+        1: Enabled
+      default: 1
+      reboot_required: true
+    SIM_GZ_EN_FLOW:
+      description:
+        short: Enable optical flow sensor in Gazebo bridge
+      type: enum
+      values:
+        0: Disabled
+        1: Enabled
+      default: 1
+      reboot_required: true
+    SIM_GZ_EN_ASPD:
+      description:
+        short: Enable airspeed sensor in Gazebo bridge
+      type: enum
+      values:
+        0: Disabled
+        1: Enabled
+      default: 1
+      reboot_required: true
+    SIM_GZ_EN_BARO:
+      description:
+        short: Enable barometer/air pressure sensor in Gazebo bridge
+      type: enum
+      values:
+        0: Disabled
+        1: Enabled
+      default: 1
+      reboot_required: true
+    SIM_GZ_EN_ODOM:
+      description:
+        short: Enable odometry in Gazebo bridge
+      type: enum
+      values:
+        0: Disabled
+        1: Enabled
+      default: 1
+      reboot_required: true
+    SIM_GZ_EN_GPS:
+      description:
+        short: Enable GPS/NavSat sensor in Gazebo bridge
+      type: enum
+      values:
+        0: Disabled
+        1: Enabled
+      default: 1
+      reboot_required: true
+    SIM_GYRO_SPF_X:
+      description:
+        short: Simulated gyro spoof bias, body X (roll rate)
+        long: |
+          Constant bias (rad/s) added to the simulated gyroscope X axis at the
+          gz-bridge IMU seam, before it reaches PX4's estimator and rate
+          controller. Models an IMU/gyro spoofing attack (e.g. acoustic
+          resonance on the MEMS gyro); the groundtruth angular velocity is left
+          clean. Runtime injection for recovery testing, set on/off mid-flight
+          by the imu_spoof harness. 0 = no attack. (0.1 rad/s ~ 5.7 deg/s.)
+      type: float
+      default: 0.0
+      unit: rad/s
+      min: -20.0
+      max: 20.0
+    SIM_GYRO_SPF_Y:
+      description:
+        short: Simulated gyro spoof bias, body Y (pitch rate)
+        long: Constant bias (rad/s) added to the simulated gyroscope Y axis at the gz-bridge IMU seam. 0 = no attack.
+      type: float
+      default: 0.0
+      unit: rad/s
+      min: -20.0
+      max: 20.0
+    SIM_GYRO_SPF_Z:
+      description:
+        short: Simulated gyro spoof bias, body Z (yaw rate)
+        long: Constant bias (rad/s) added to the simulated gyroscope Z axis at the gz-bridge IMU seam. 0 = no attack.
+      type: float
+      default: 0.0
+      unit: rad/s
+      min: -20.0
+      max: 20.0
+- group: UAVCAN
+  definitions:
+    SIM_GZ_EN:
+      description:
+        short: Simulator Gazebo bridge enable
+      type: boolean
+      default: 0
+      reboot_required: true

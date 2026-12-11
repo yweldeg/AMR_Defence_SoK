@@ -1,0 +1,73 @@
+module_name: pid_piper
+parameters:
+- group: PID-Piper
+  definitions:
+    PIDPIPER_EN:
+      description:
+        short: Enable PID-Piper attack detection and recovery
+        long: |
+          0 = observation mode: ML inference runs and residuals/CUSUM are
+          logged to the debug CSV, but attack_detected is forced false.
+          Use this mode for nominal flights and threshold calibration.
+
+          1 = active mode: full CUSUM detection is enabled. The module
+          publishes attack_detected and ML-predicted attitude-setpoint outputs
+          in pid_piper_status. Recovery requires the downstream PX4 attitude
+          controller integration to consume these fields and substitute the ML
+          attitude setpoint when attack_detected is true.
+      type: int32
+      default: 0
+      values:
+        0: Observation only
+        1: Detection and recovery enabled
+    PP_DETSRC:
+      description:
+        short: Detector that triggers PID-Piper attitude-FFC recovery
+        long: |
+          Selects which detector's attack_detected flag gates the PID-Piper
+          feed-forward attitude recovery in the multicopter attitude controller.
+          PID-Piper always supplies the ML attitude setpoint; this parameter only
+          chooses the TRIGGER, so the same recovery can be compared across
+          detectors (the RQ1 three-detector experiment).
+
+          0 = SAVIOR reference monitor (savior_status.attack_detected, any component)
+          1 = stat_detector GPS-residual CUSUM (stat_detector_status.attack_detected)
+          2 = PID-Piper's own attitude-residual CUSUM (pid_piper_status.attack_detected)
+          3 = SAVIOR IMU-component only (savior_status.imu_spoofing_detected, the
+              gyro/attitude residual on SAVIOR states 0-5). Non-latching and based
+              on gyro-vs-accel/mag consistency, so it clears when the sensor attack
+              stops and the FFC recovery hands back to the PX4 controller. Use this
+              for IMU/gyro attacks.
+      type: int32
+      default: 1
+      values:
+        0: SAVIOR reference monitor
+        1: stat_detector (GPS CUSUM)
+        2: PID-Piper own detector
+        3: SAVIOR IMU-component
+    PP_FORCE:
+      description:
+        short: Forced-trigger override for the PID-Piper attitude-FFC recovery
+        long: |
+          The PID-Piper analogue of SAVREC_FORCE. Lets the harness invoke the
+          feed-forward attitude recovery at a CONTROLLED latency instead of
+          waiting for a real detector (selected by PP_DETSRC) to fire, so trigger
+          latency becomes the directly swept independent variable and the flaky
+          detector false-positives are removed from the experiment (RQ1).
+
+          -1 = normal: recovery is gated by the PP_DETSRC detector's
+               attack_detected flag (default operational behaviour).
+           0 = forced mode armed but not engaged: the detector is ignored and the
+               FFC is held off (nothing fires early).
+           1 = forced mode engaged: the FFC takes over the attitude setpoint
+               immediately (subject to the usual model_loaded / airborne gates);
+               the 0 -> 1 edge is the synthetic detection.
+
+          The harness sets 0 at mission start and flips to 1 at attack onset plus
+          the target latency.
+      type: int32
+      default: -1
+      values:
+        -1: Normal (detector-driven)
+        0: Forced, armed
+        1: Forced, engaged

@@ -34,3 +34,19 @@ parameters:
       min: 1.0
       max: 500.0
       unit: m
+    STATDET_SRC:
+      description:
+        short: What clears the alarm
+        long: |
+          Detection always runs the CUSUM over the raw-GPS residual; this selects what
+          CLEARS the alarm. 0 = the GPS CUSUM falling back: fully independent of the
+          EKF, so a recovery cannot mask it (default; invocation/termination studies).
+          1 = an estimate-health residual |EKF estimate (vehicle_local_position) -
+          reference|: a recovery that overrides the estimate (SRR) then clears the
+          alarm while the spoof is still active. Use 1 only to study
+          detection<->recovery masking.
+      type: int32
+      default: 0
+      values:
+        0: Independent (clear on GPS CUSUM)
+        1: Estimate-health (maskable; vehicle_local_position)

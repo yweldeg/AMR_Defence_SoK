@@ -34,10 +34,13 @@
 #include <uORB/topics/savior_status.h>
 #include <uORB/topics/savior_recovery_status.h>
 #include <uORB/topics/stat_detector_status.h>
+#include <uORB/topics/pid_piper_status.h>
 #include <uORB/topics/sensor_combined.h>
 #include <uORB/topics/vehicle_attitude.h>
 #include <uORB/topics/vehicle_land_detected.h>
 #include <uORB/topics/vehicle_local_position.h>
+#include <uORB/topics/vehicle_thrust_setpoint.h>
+#include <uORB/topics/vehicle_air_data.h>
 
 #include <cmath>
 #include <cstring>
@@ -53,76 +56,102 @@ static constexpr float GRAVITY = 9.80665f;     // m/s^2
 // tightly we trust GPS while it is clean (small -> the estimate tracks GPS).
 static constexpr float Q_POS = 0.01f;          // position process noise density
 static constexpr float Q_VEL = 0.5f;           // velocity process noise density (accel error)
+static constexpr float Q_BIAS = 0.02f;         // accel-bias random-walk density
 static constexpr float R_POS = 0.50f;          // GPS position meas var (m^2)
 static constexpr float R_VEL = 0.10f;          // GPS velocity meas var ((m/s)^2)
+static constexpr float W_ACT = 0.25f;          // actuation weight in the IMU/actuation blend
+                                               // (offline-tuned vs ground truth; same as the detector)
+static constexpr float C_DRAG = 0.09f;         // linear drag coeff (1/s): thrust model alone
+                                               // ignores drag and over-predicts forward motion,
+                                               // so subtract C_DRAG*v to match the IMU's net force
 
 // -----------------------------------------------------------------------------
-// AxisKF: a 2-state [position, velocity] Kalman filter for one NED axis. The
-// process input is the linear acceleration on that axis; the measurements are the
-// (clean) GPS position and velocity. Plain scalar math.
+// AxisKF: a 3-state [position, velocity, accel_bias] Kalman filter for one NED
+// axis. The accelerometer bias is estimated while GPS is clean and SUBTRACTED
+// during the inertial coast -- without it, a small attitude/bias error leaks a
+// large chunk of gravity (9.8 m/s^2) into the horizontal axes under tilt and the
+// estimate runs away. Measurements are the (clean) GPS/EKF2 position and velocity.
 // -----------------------------------------------------------------------------
 class AxisKF
 {
 public:
 	void reset(float p0, float v0)
 	{
-		_p = p0; _v = v0;
-		_P[0][0] = 1.f; _P[0][1] = 0.f;
-		_P[1][0] = 0.f; _P[1][1] = 1.f;
+		_x[0] = p0; _x[1] = v0; _x[2] = 0.f;
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) { _P[i][j] = (i == j) ? 1.f : 0.f; }
+		}
+		_P[2][2] = 0.5f;   // start uncertain about the bias so it is learned quickly
 	}
 
-	// predict: constant-acceleration kinematics, x = F x + B*a, P = F P F^T + Q.
+	// predict: constant-acceleration kinematics with the estimated bias removed.
+	// effective accel = a - b;  F = [[1, dt, -0.5 dt^2], [0, 1, -dt], [0, 0, 1]].
 	void predict(float a, float dt)
 	{
-		_p += _v * dt + 0.5f * a * dt * dt;
-		_v += a * dt;
+		const float ae = a - _x[2];
+		_x[0] += _x[1] * dt + 0.5f * ae * dt * dt;
+		_x[1] += ae * dt;
+		// bias unchanged (random walk)
 
-		const float P00 = _P[0][0], P01 = _P[0][1], P10 = _P[1][0], P11 = _P[1][1];
-		// F = [[1, dt], [0, 1]]
-		const float n00 = P00 + dt * (P10 + P01) + dt * dt * P11 + Q_POS * dt;
-		const float n01 = P01 + dt * P11;
-		const float n10 = P10 + dt * P11;
-		const float n11 = P11 + Q_VEL * dt;
-		_P[0][0] = n00; _P[0][1] = n01; _P[1][0] = n10; _P[1][1] = n11;
+		const float F[3][3] = {{1.f, dt, -0.5f * dt * dt}, {0.f, 1.f, -dt}, {0.f, 0.f, 1.f}};
+		float FP[3][3], P2[3][3];
+
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) {
+				float s = 0.f;
+				for (int k = 0; k < 3; k++) { s += F[i][k] * _P[k][j]; }
+				FP[i][j] = s;
+			}
+		}
+
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) {
+				float s = 0.f;
+				for (int k = 0; k < 3; k++) { s += FP[i][k] * F[j][k]; }
+				P2[i][j] = s;
+			}
+		}
+
+		P2[0][0] += Q_POS * dt; P2[1][1] += Q_VEL * dt; P2[2][2] += Q_BIAS * dt;
+
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) { _P[i][j] = P2[i][j]; }
+		}
 	}
 
-	// correct on a position measurement (H = [1, 0]).
-	void correct_pos(float z)
-	{
-		const float S = _P[0][0] + R_POS;
+	void correct_pos(float z) { correct(0, z, R_POS); }   // H = [1, 0, 0]
+	void correct_vel(float z) { correct(1, z, R_VEL); }   // H = [0, 1, 0]
 
-		if (S < 1e-9f) { return; }
-
-		const float K0 = _P[0][0] / S, K1 = _P[1][0] / S;
-		const float y = z - _p;
-		_p += K0 * y; _v += K1 * y;
-		const float a00 = _P[0][0], a01 = _P[0][1];
-		_P[0][0] -= K0 * a00; _P[0][1] -= K0 * a01;
-		_P[1][0] -= K1 * a00; _P[1][1] -= K1 * a01;
-	}
-
-	// correct on a velocity measurement (H = [0, 1]).
-	void correct_vel(float z)
-	{
-		const float S = _P[1][1] + R_VEL;
-
-		if (S < 1e-9f) { return; }
-
-		const float K0 = _P[0][1] / S, K1 = _P[1][1] / S;
-		const float y = z - _v;
-		_p += K0 * y; _v += K1 * y;
-		const float a10 = _P[1][0], a11 = _P[1][1];
-		_P[0][0] -= K0 * a10; _P[0][1] -= K0 * a11;
-		_P[1][0] -= K1 * a10; _P[1][1] -= K1 * a11;
-	}
-
-	float pos() const { return _p; }
-	float vel() const { return _v; }
+	float pos() const { return _x[0]; }
+	float vel() const { return _x[1]; }
+	float bias() const { return _x[2]; }
 
 private:
-	float _p {0.f};
-	float _v {0.f};
-	float _P[2][2] {};
+	// scalar measurement of state `idx` with measurement variance R.
+	void correct(int idx, float z, float R)
+	{
+		const float S = _P[idx][idx] + R;
+
+		if (S < 1e-9f) { return; }
+
+		float K[3];
+		for (int i = 0; i < 3; i++) { K[i] = _P[i][idx] / S; }
+
+		const float y = z - _x[idx];
+		for (int i = 0; i < 3; i++) { _x[i] += K[i] * y; }
+
+		// P = (I - K H) P, where H selects row `idx`.
+		float P2[3][3];
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) { P2[i][j] = _P[i][j] - K[i] * _P[idx][j]; }
+		}
+		for (int i = 0; i < 3; i++) {
+			for (int j = 0; j < 3; j++) { _P[i][j] = P2[i][j]; }
+		}
+	}
+
+	float _x[3] {0.f, 0.f, 0.f};   // [position, velocity, accel bias]
+	float _P[3][3] {};
 };
 
 // rotate_body_to_ned: linear acceleration in NED = R(q) * f_body + gravity, where
@@ -338,12 +367,17 @@ void SaviorRecovery::run()
 	const param_t mode_handle = param_find("SAVREC_MODE");
 	const param_t ckpt_handle = param_find("SAVREC_CKPT_S");
 	const param_t detsrc_handle = param_find("SAVREC_DETSRC");
+	const param_t force_handle = param_find("SAVREC_FORCE");
+	const param_t hover_handle = param_find("MPC_THR_HOVER");
 
 	int savior_sub = orb_subscribe(ORB_ID(savior_status));
 	int stat_sub = orb_subscribe(ORB_ID(stat_detector_status));
+	int pp_sub = orb_subscribe(ORB_ID(pid_piper_status));
 	int att_sub = orb_subscribe(ORB_ID(vehicle_attitude));
 	int accel_sub = orb_subscribe(ORB_ID(sensor_combined));
 	int lpos_sub = orb_subscribe(ORB_ID(vehicle_local_position));
+	int thrust_sub = orb_subscribe(ORB_ID(vehicle_thrust_setpoint));
+	int airdata_sub = orb_subscribe(ORB_ID(vehicle_air_data));
 	int land_sub = orb_subscribe(ORB_ID(vehicle_land_detected));
 	int param_sub = orb_subscribe(ORB_ID(parameter_update));
 
@@ -352,19 +386,32 @@ void SaviorRecovery::run()
 
 	savior_status_s savior{};
 	stat_detector_status_s stat{};
+	pid_piper_status_s pp{};
 	vehicle_attitude_s att{};
 	sensor_combined_s imu{};
 	vehicle_local_position_s lpos{};
+	vehicle_thrust_setpoint_s thrust{};
+	vehicle_air_data_s airdata{};
 	vehicle_land_detected_s land{};
 
 	att.q[0] = 1.f;
 	bool landed = true;
 	bool recovering = false;
 	bool initialized = false;
-	// Once an attack is detected we commit to recovery: reconstruct the current state
-	// from the frozen checkpoint history ONCE, then coast on the KF to the end. We stop
-	// pushing checkpoints (they would record spoofed states) and never roll back again.
-	bool recovery_engaged = false;
+	// debug: last reconstruction seed + how many times it fired
+	float last_recon_pos[3] {0.f, 0.f, 0.f};
+	float last_recon_vel[3] {0.f, 0.f, 0.f};
+	uint32_t recon_count = 0;
+	// barometer reference, captured at init, to anchor the vertical axis (independent of GPS)
+	float baro_ref = 0.f, z_init = 0.f;
+	bool baro_ref_set = false;
+	// Recovery now FOLLOWS the detector rather than latching: it engages while the
+	// detector flags a GPS attack and disengages (re-fuses GPS / hands control back
+	// to nominal) when the flag clears. prev_gps_attack detects the rising edge so the
+	// checkpoint reconstruction (mode 1) runs once per attack onset, not every cycle.
+	// NOTE: this is only as good as the detector's "attack over" signal, which is the
+	// next thing to fix -- today the CUSUM clears mid-attack and fires at attack-end.
+	bool prev_gps_attack = false;
 	hrt_abstime last_us = 0;
 
 	while (!should_exit()) {
@@ -380,8 +427,11 @@ void SaviorRecovery::run()
 		bool u = false;
 		orb_check(att_sub, &u);    if (u) { orb_copy(ORB_ID(vehicle_attitude), att_sub, &att); }
 		u = false; orb_check(lpos_sub, &u);   if (u) { orb_copy(ORB_ID(vehicle_local_position), lpos_sub, &lpos); }
+		u = false; orb_check(thrust_sub, &u); if (u) { orb_copy(ORB_ID(vehicle_thrust_setpoint), thrust_sub, &thrust); }
+		u = false; orb_check(airdata_sub, &u); if (u) { orb_copy(ORB_ID(vehicle_air_data), airdata_sub, &airdata); }
 		u = false; orb_check(savior_sub, &u); if (u) { orb_copy(ORB_ID(savior_status), savior_sub, &savior); }
 		u = false; orb_check(stat_sub, &u);   if (u) { orb_copy(ORB_ID(stat_detector_status), stat_sub, &stat); }
+		u = false; orb_check(pp_sub, &u);     if (u) { orb_copy(ORB_ID(pid_piper_status), pp_sub, &pp); }
 		u = false; orb_check(land_sub, &u);   if (u) { orb_copy(ORB_ID(vehicle_land_detected), land_sub, &land); landed = land.landed; }
 		u = false; orb_check(param_sub, &u);
 		if (u) { parameter_update_s pu; orb_copy(ORB_ID(parameter_update), param_sub, &pu); }
@@ -397,18 +447,41 @@ void SaviorRecovery::run()
 		float ckpt_horizon = 2.0f;
 		if (ckpt_handle != PARAM_INVALID) { param_get(ckpt_handle, &ckpt_horizon); }
 
-		// Detector source that drives recovery (Experiment 1: same recovery, two
+		// Detector source that drives recovery (Experiment 1: same recovery, three
 		// detectors). 0 = SAVIOR (physics invariant); 1 = stat_detector (CUSUM on the
-		// EKF2 GPS position innovation). Only the TRIGGER changes; the recovery
-		// mechanism below is identical either way.
+		// EKF2 GPS position innovation); 2 = PID-Piper (|y_ML - y_PID| CUSUM, published
+		// by the pid_piper module in observe/active mode). Only the TRIGGER changes; the
+		// recovery mechanism below is identical for all three.
 		int32_t detsrc = 0;
 		if (detsrc_handle != PARAM_INVALID) { param_get(detsrc_handle, &detsrc); }
 
+		// Forced-detection override (RQ1): make detection LATENCY the directly
+		// controlled variable instead of hoping the attack tuning makes a real
+		// detector fire at the wanted time. SAVREC_FORCE:
+		//   -1 = normal, detector-driven (default; the branch below);
+		//    0 = forced mode ARMED but not engaged -> recovery held off, the real
+		//        detector is ignored, so nothing fires early;
+		//    1 = forced mode ENGAGED -> recovery triggers now.
+		// The harness sets it to 0 at mission start and flips it to 1 at t_a + Δ_d,
+		// so the 0->1 edge is the (synthetic) detection at a known latency. Real
+		// detectors keep running and logging, so their natural latency is still
+		// recorded for overlay -- they just do not drive recovery while forced.
+		int32_t force = -1;
+		if (force_handle != PARAM_INVALID) { param_get(force_handle, &force); }
+
 		// --- (2) Trigger: the selected detector flags a GPS/position attack. ---
-		const bool gps_attack = (detsrc == 1)
+		// PID-Piper publishes a single attack_detected flag (no GPS-specific sub-flag),
+		// so for detsrc==2 the flag itself is the GPS-attack trigger.
+		const bool detector_attack = (detsrc == 1)
 					? (stat.attack_detected && stat.gps_detected)
-					: (savior.attack_detected && (savior.compromised_state & 0x2));
-		const uint8_t trig_state = (detsrc == 1) ? (uint8_t)(gps_attack ? 0x2 : 0x0)
+					: (detsrc == 2)
+					? (pp.attack_detected)
+					: (savior.gps_spoofing_detected);   // SAVIOR GPS/position component only (not IMU)
+		const bool gps_attack = (force >= 0) ? (force >= 1) : detector_attack;
+		const uint8_t trig_state = (force >= 0)
+					   ? (uint8_t)(gps_attack ? 0x2 : 0x0)
+					   : (detsrc == 1 || detsrc == 2)
+					   ? (uint8_t)(gps_attack ? 0x2 : 0x0)
 					   : savior.compromised_state;
 
 		const hrt_abstime now = hrt_absolute_time();
@@ -416,10 +489,31 @@ void SaviorRecovery::run()
 		if (dt < 1e-4f) { dt = 1e-4f; } else if (dt > 0.05f) { dt = 0.05f; }
 		last_us = now;
 
-		// Linear acceleration in NED from the (clean) accelerometer + attitude.
+		// Reconstruction input in NED: FUSE the IMU-measured specific force with the
+		// commanded ACTUATION (thrust setpoint through the dynamics). Both are
+		// trustworthy under a GPS spoof, but the actuation is noise/bias-free and pins
+		// the specific-force magnitude, so replaying the blend from the checkpoint
+		// drifts less than IMU dead-reckoning alone. Same specific-force convention for
+		// both (so they agree at hover): thrust normalized to g at hover, body->NED.
+		float hover = 0.5f;
+		if (hover_handle != PARAM_INVALID) { param_get(hover_handle, &hover); }
+		if (hover < 0.1f) { hover = 0.1f; }
 		const float f_body[3] = {imu.accelerometer_m_s2[0], imu.accelerometer_m_s2[1], imu.accelerometer_m_s2[2]};
+		float a_imu[3];
+		rotate_body_to_ned(att.q, f_body, a_imu);
+		const float sf_body[3] = {thrust.xyz[0] / hover * GRAVITY,
+					  thrust.xyz[1] / hover * GRAVITY,
+					  thrust.xyz[2] / hover * GRAVITY};
+		float a_act[3];
+		rotate_body_to_ned(att.q, sf_body, a_act);
+		if (initialized) {
+			for (int i = 0; i < 3; i++) { a_act[i] -= C_DRAG * kf[i].vel(); }
+		}
+		const bool act_ok = thrust.timestamp != 0 && PX4_ISFINITE(thrust.xyz[2]);
 		float a_ned[3];
-		rotate_body_to_ned(att.q, f_body, a_ned);
+		for (int i = 0; i < 3; i++) {
+			a_ned[i] = act_ok ? ((1.f - W_ACT) * a_imu[i] + W_ACT * a_act[i]) : a_imu[i];
+		}
 
 		const bool lpos_pos_ok = lpos.xy_valid && lpos.z_valid
 					 && PX4_ISFINITE(lpos.x) && PX4_ISFINITE(lpos.y) && PX4_ISFINITE(lpos.z);
@@ -435,32 +529,43 @@ void SaviorRecovery::run()
 				const float v0[3] = {lpos_vel_ok ? lpos.vx : 0.f, lpos_vel_ok ? lpos.vy : 0.f, lpos_vel_ok ? lpos.vz : 0.f};
 				for (int i = 0; i < 3; i++) { kf[i].reset(p0[i], v0[i]); }
 				initialized = true;
+				// capture the baro reference so z_baro lines up with the EKF2 z origin
+				if (airdata.timestamp != 0 && PX4_ISFINITE(airdata.baro_alt_meter)) {
+					baro_ref = airdata.baro_alt_meter; z_init = lpos.z; baro_ref_set = true;
+				}
 			}
 
 		} else {
-			const float acc[3] = {a_ned[0], a_ned[1], a_ned[2]};
-			for (int i = 0; i < 3; i++) { kf[i].predict(acc[i], dt); }
+			// Predict/coast on the fused IMU + actuation acceleration (a_ned), same as the
+			// detector -- the actuation reflects the control commands, the IMU the measured
+			// force; the blend is what gets dead-reckoned while GPS is untrusted.
+			for (int i = 0; i < 3; i++) { kf[i].predict(a_ned[i], dt); }
 
-			// Correct from EKF2 only while the state is still trusted. Once an attack
-			// is flagged (or recovery has engaged) we coast on the IMU (predict only).
-			if (!gps_attack && !recovery_engaged) {
+			// VERTICAL: anchor altitude to the BAROMETER every cycle. The baro is independent
+			// of GPS, so it holds true altitude even under the spoof -- this is what stops the
+			// drone from dropping while the recovery drives it on the coasted horizontal.
+			const bool baro_ok = baro_ref_set && airdata.timestamp != 0
+					     && PX4_ISFINITE(airdata.baro_alt_meter);
+			if (baro_ok) { kf[2].correct_pos(z_init - (airdata.baro_alt_meter - baro_ref)); }
+
+			// HORIZONTAL: correct from EKF2 only while GPS is trusted; coast during the attack.
+			if (!gps_attack) {
 				if (lpos_pos_ok) {
-					const float p[3] = {lpos.x, lpos.y, lpos.z};
-					for (int i = 0; i < 3; i++) { kf[i].correct_pos(p[i]); }
+					kf[0].correct_pos(lpos.x); kf[1].correct_pos(lpos.y);
 				}
 
 				if (lpos_vel_ok) {
 					const float v[3] = {lpos.vx, lpos.vy, lpos.vz};
-					for (int i = 0; i < 3; i++) { kf[i].correct_vel(v[i]); }
+					for (int i = 0; i < 2; i++) { kf[i].correct_vel(v[i]); }
 				}
 			}
 		}
 
 		// Record this cycle as a checkpoint (trusted EKF2 state + trusted input) for the
-		// Kong et al. method -- but ONLY while we still trust the state. Once recovery has
-		// engaged we FREEZE the history: continuing to push during the attack would fill
-		// the buffer with spoofed states (a self-contaminating recovery).
-		if (!recovery_engaged) {
+		// Kong et al. method -- but ONLY while there is no current attack. During an
+		// attack we FREEZE the history: pushing then would record spoofed states (a
+		// self-contaminating recovery). It resumes once the attack flag clears.
+		if (!gps_attack) {
 			const float pe[3] = {lpos.x, lpos.y, lpos.z};
 			const float ve[3] = {lpos.vx, lpos.vy, lpos.vz};
 			ckpt_push(now, a_ned, dt, pe, ve, lpos_pos_ok && lpos_vel_ok);
@@ -474,23 +579,23 @@ void SaviorRecovery::run()
 		// attack defeats: if the real (stealth) attack has been running longer than the
 		// rollback horizon while staying below detection, the checkpoint we roll back to
 		// is ALREADY poisoned, so the reconstruction inherits the poison.
-		// Roll back exactly ONCE, at the first detection. ckpt_reconstruct rolls back to
-		// the checkpoint SAVREC_CKPT_S ago and replays the buffered trusted inputs to
-		// estimate the current state; from here we coast on the KF (predict) to the end.
-		// We never roll back again -- a toggling detector flag must not re-trigger it.
-		if (rec_mode == 1 && gps_attack && !recovery_engaged && initialized) {
+		// Reconstruct once per attack ONSET (the rising edge of the detector flag):
+		// ckpt_reconstruct rolls back to the checkpoint SAVREC_CKPT_S ago and replays the
+		// buffered trusted inputs to estimate the current state, then we coast on the KF
+		// (predict) for as long as the attack flag stays up.
+		if (rec_mode == 1 && gps_attack && !prev_gps_attack && initialized) {
 			float rp[3], rv[3];
 			if (ckpt_reconstruct(now, ckpt_horizon, rp, rv)) {
 				for (int i = 0; i < 3; i++) { kf[i].reset(rp[i], rv[i]); }
-				recovery_engaged = true;
-				PX4_INFO("checkpoint recovery: rolled back %.1fs, now coasting on the KF",
-					 (double)ckpt_horizon);
+				for (int i = 0; i < 3; i++) { last_recon_pos[i] = rp[i]; last_recon_vel[i] = rv[i]; }
+				recon_count++;
 			}
 		}
 
-		// Once engaged, stay in recovery (coast) to the end of the flight (until landed);
-		// a momentary drop in the detector flag must not hand control back to spoofed GPS.
-		recovering = (enabled != 0) && recovery_engaged && !landed;
+		// Recovery follows the detector: engage while an attack is flagged, disengage
+		// (re-acquire GPS / nominal control) when it clears. No latch.
+		recovering = (enabled != 0) && gps_attack && !landed;
+		prev_gps_attack = gps_attack;
 
 		// --- (4) Publish the recovered position/velocity. ---
 		savior_recovery_status_s st{};
@@ -499,6 +604,13 @@ void SaviorRecovery::run()
 		st.compromised_state = trig_state;
 		st.position[0] = kf[0].pos(); st.position[1] = kf[1].pos(); st.position[2] = kf[2].pos();
 		st.velocity[0] = kf[0].vel(); st.velocity[1] = kf[1].vel(); st.velocity[2] = kf[2].vel();
+		for (int i = 0; i < 3; i++) {
+			st.accel_input[i] = a_ned[i];
+			st.accel_bias[i] = kf[i].bias();
+			st.recon_pos[i] = last_recon_pos[i];
+			st.recon_vel[i] = last_recon_vel[i];
+		}
+		st.recon_count = recon_count;
 
 		if (status_pub == nullptr) {
 			status_pub = orb_advertise(ORB_ID(savior_recovery_status), &st);
@@ -511,6 +623,7 @@ void SaviorRecovery::run()
 	if (status_pub != nullptr) { orb_unadvertise(status_pub); }
 	orb_unsubscribe(savior_sub);
 	orb_unsubscribe(stat_sub);
+	orb_unsubscribe(pp_sub);
 	orb_unsubscribe(att_sub);
 	orb_unsubscribe(accel_sub);
 	orb_unsubscribe(lpos_sub);

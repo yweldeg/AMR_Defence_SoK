@@ -1,0 +1,12 @@
+menu "PID-Piper"
+
+config MODULES_PID_PIPER
+	bool "pid_piper"
+	default n
+	---help---
+	  PID-Piper attitude-setpoint detector/recovery module. It compares
+	  PX4's commanded vehicle_attitude_setpoint against three ML-predicted
+	  attitude-setpoint axes from PID-Piper-style LSTM models and publishes
+	  pid_piper_status for detection/recovery integration.
+
+endmenu

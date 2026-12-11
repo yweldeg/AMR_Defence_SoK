@@ -1,212 +1,244 @@
-# Detector–Recovery Matching: SoK Evaluation
+# Detection <-> Recovery Composition: SoK Evaluation
 
-This directory contains the firmware and experiment harness used to evaluate the
-**interaction between physical-attack detection and checkpoint-based recovery** in a
-PX4 multicopter, in software-in-the-loop (SITL) simulation with Gazebo. It supports
-the two experiments reported in the SoK on physical-attack detection and recovery for
-autonomous mobile robots (AMRs).
+This repository holds the firmware, training pipeline, and experiment harnesses used
+to study **how physical-attack detection and recovery compose** in robotic autonomous
+vehicles, for the SoK on physical-attack detection and recovery. The object of study
+is not a single defense but the *coupling* between a detector and a recovery: the same
+recovery behaves very differently depending on *when* its detector fires and *whether*
+that detector later clears.
 
-The core object of study is a single checkpoint-and-recovery mechanism whose **trigger
-can be flipped between two detectors**, so that the *same* recovery is paired with each
-detector under the *same* GPS-spoofing attack. This isolates what each detector's
-guarantee actually hands to the recovery.
+We evaluate three recovery mechanisms, each with its own detector interface, under
+GPS- and IMU-spoofing attacks:
 
-* **Detector A — SAVIOR-style**: a physics/attitude reference monitor (invariant check).
-* **Detector B — statistical**: a CUSUM on the EKF2 GPS-position innovation (a
-  model/observer residual test, *not* an invariant).
-* **Recovery**: Kong-style checkpoint & recovery — on detection, roll back
-  `SAVREC_CKPT_S` seconds to the last trusted state and reconstruct forward on the IMU.
+* **SSR** -- a SAVIOR-style checkpoint recovery. On detection it rolls back to the last
+  trusted state and dead-reckons forward on the IMU; the clean estimate is injected
+  into the state estimator (`ekf2`) so the whole stack flies on it. (PX4 modules
+  `savior`, `savior_recovery`.)
+* **PID-Piper** -- an LSTM feed-forward controller that predicts the attitude setpoint
+  PX4 *should* command and, on detection, overrides the commanded roll/pitch with that
+  prediction (injected in `mc_att_control`). (PX4 module `pid_piper` + the models in
+  `pid_piper_ml/`.)
+* **SpecGuard** -- a reinforcement-learning recovery policy (CCS'24), run in its own
+  AirSim + PX4 v1.13.3 testbed. We graft our attack waveform and 2-state detector onto
+  it; see [§ SpecGuard](#specguard-rq1--rq2).
 
-### The two experiments
+Two detectors drive these recoveries: **SAVIOR** (a physics/attitude reference
+monitor, with a separate IMU-component flag) and **stat_detector** (a CUSUM on the
+position residual). Which detector triggers a given recovery is a run-time parameter,
+so the same recovery can be paired with each detector under the same attack.
 
-* **Experiment 1 — does detection provide what recovery needs?**
-  A loud cross-track GPS **step** of varying size. Measures each detector's detection
-  latency and whether the recovery is handed a clean pre-attack checkpoint. Key
-  observation: a step is a discontinuity, so both detectors trip almost instantly
-  (latency ≈ 0); the discriminating factor is *sensitivity* (the invariant is blind to
-  small offsets that the statistical test still catches), not latency.
+## Research questions
 
-* **Experiment 2 — the stealthy ramp / checkpoint poisoning.**
-  A slow cross-track GPS **ramp** that keeps the innovation near the detector's
-  allowance. A short ramp evades detection entirely; a long ramp at the same rate is
-  eventually caught, but only after a large latency (tens of seconds), during which the
-  vehicle is displaced — so when detection fires, the rollback lands in an
-  already-poisoned window and recovery reconstructs from a deviated state. With the
-  supplied IMU-noise model, the recovery's IMU dead-reckoning then drifts realistically.
+* **RQ1 -- detection timing.** Does *when* detection fires change the recovery
+  outcome? A two-phase attack (a stealthy offset held under the detector slack, then an
+  overt step) poisons the state the recovery will later trust. The recovery is forced
+  to engage at a controlled latency (`SAVREC_FORCE` / `PP_FORCE`) so timing is the only
+  variable. Prompt detection recovers; delayed detection rolls back into the poisoned
+  window.
 
-## Repository structure
+* **RQ2 -- detector clearing vs latching.** After an attack ends, does the detector
+  *clear* so the recovery hands authority back, or *latch* so the recovery runs
+  open-loop on a poisoned estimate? A short attack clears (bounded deviation); a longer
+  one keeps the detector latched and the deviation runs away.
+
+* **RQ3 -- composition under an IMU attack.** A gyro-bias (IMU) attack, against
+  PID-Piper's own attitude detector + feed-forward recovery and against SAVIOR's
+  IMU-component trigger. Tests whether an attitude-layer recovery helps, hurts, or is
+  inert when the attack is on the rate sensors rather than GPS.
+
+## Repository layout
 
 ```text
 .
-├── README.md
-├── requirements.txt
-├── firmware/                     # PX4 firmware to graft into a PX4-Autopilot checkout
-│   ├── APPLY.md                  #   step-by-step grafting + build instructions
-│   ├── modules/
-│   │   ├── savior/               #   SAVIOR-style physics-invariant detector
-│   │   ├── savior_recovery/      #   checkpoint & recovery module (SAVREC_* params)
-│   │   └── stat_detector/        #   statistical CUSUM detector (STATDET_* params)
-│   ├── msg/                      #   uORB status messages for the three modules
-│   └── model/                    #   x500_base model with IMU bias-instability noise
-└── harness/                      # experiment automation (host side)
-    ├── exp1_detector_interface.py  # the experiment runner (Experiments 1 and 2)
-    ├── px4_sitl_harness.py         # launch / mission / inject / observe / extract plumbing
-    ├── mission_runner.py           # MAVSDK offboard mission (traverse to a goal, hold)
-    ├── gps_spf_injector.py         # GPS position-spoof injector (drives SIM_GPS_SPF_N/E)
-    └── analyze_flight.py           # detection latency + reconstruction-drift metrics from a ULog
+|-- README.md
+|-- requirements.txt
+|-- firmware/              PX4 firmware to graft into a PX4-Autopilot checkout
+|   |-- APPLY.md             step-by-step grafting + build instructions + parameter table
+|   |-- modules/            savior, savior_recovery, stat_detector, pid_piper
+|   |-- msg/                the five uORB status messages
+|   |-- core/               modified stock PX4 files (ekf2, mc_att_control, gz_bridge, sensor_gps_sim)
+|   `-- model/              x500_base with IMU bias-instability noise (IMU runs)
+|-- harness/               PX4 experiment drivers (host side)
+|   |-- fly_mission.py       launch PX4+Gazebo, fly a waypoint mission, set defense params
+|   |-- fly_to_point.py      same, but offboard-velocity flight to a single goal
+|   |-- gps_spoof.py         GPS spoof (HIL_GPS over MAVLink), standalone or imported
+|   |-- rq1_spoof.py         two-phase stealth->overt GPS spoof (RQ1)
+|   |-- imu_spoof.py         gyro-bias (IMU) spoof via SIM_GYRO_SPF_* (RQ3)
+|   |-- collect.py           harvest the newest N ULogs of one arm -> metrics + plots + CSV
+|   |-- plot_run.py          plot a single run (track, error, attack overlay)
+|   `-- diag_attack_timing.py  check the attack-overlay alignment against a ULog
+|-- pid_piper_ml/          PID-Piper attitude-FFC training pipeline (train_ffc.py + data)
+`-- specguard/             from-scratch SpecGuard composition scripts (see below)
+    `-- drone/             sg_run.py, sg_perturbation.py, sg_detector.py
 ```
+
+(The literature-review corpus from the broader SoK -- `config.yaml`, `retrieve.py`,
+`results/`, `results_targeted/`, `data/` -- is unrelated to these experiments.)
 
 ## Requirements
 
-* **PX4-Autopilot** with the Gazebo (`gz`) SITL toolchain. Install and verify a stock
-  `make px4_sitl gz_x500` build **before** grafting in this firmware:
-  * Repository: <https://github.com/PX4/PX4-Autopilot>
-  * Developer environment: <https://docs.px4.io/main/en/dev_setup/dev_env.html>
-  * Gazebo simulation: <https://docs.px4.io/main/en/sim_gazebo_gz/>
-
-  This firmware was developed against PX4 commit `5162251e91`
-  (`v1.18.0-alpha1-341`, Gazebo-models submodule `bb0b9cf`). Other recent `main`
-  checkouts should work with minor adjustment.
-
-* **System tools** on the host: `tmux`, `make`, `pkill` (procps), and the PX4/Gazebo
-  build and runtime dependencies from the PX4 setup above.
-
-* **Python 3** packages (host side):
-
-  ```bash
-  pip install -r requirements.txt      # mavsdk, pymavlink, pyulog, numpy, pandas
-  ```
-
-  `mavsdk` (mission control) and `pymavlink` (spoof injection) are required to run the
-  experiments; `pyulog`, `numpy`, and `pandas` are used to extract metrics from the
-  flight logs.
+* **PX4-Autopilot** with the Gazebo (`gz`) SITL toolchain. Build and verify a stock
+  `make px4_sitl gz_x500` **before** grafting:
+  <https://github.com/PX4/PX4-Autopilot>, dev env
+  <https://docs.px4.io/main/en/dev_setup/dev_env.html>. Developed against commit
+  `5162251e91` (`v1.18.0-alpha1-341`, Gazebo-models submodule `bb0b9cf`).
+* **Host tools**: `xterm` (the flight scripts launch PX4 in its own window), `make`,
+  `pkill` (procps).
+* **Python 3** (host): `pip install -r requirements.txt` -- mavsdk, pymavlink, pyulog,
+  numpy, matplotlib. `mavsdk` flies the mission and sets parameters; `pymavlink`
+  injects the GPS spoof; `pyulog`/`numpy`/`matplotlib` extract and plot metrics.
+* **PID-Piper training** (optional, only to retrain models): tensorflow, scikit-learn,
+  pandas, and frugally-deep -- see `pid_piper_ml/README.md`.
+* **SpecGuard** (optional, only for the SpecGuard arm): Docker; the upstream SpecGuard
+  repo and its AirSim + PX4 1.13.3 image -- see below.
 
 ## Setup
 
-### 1. Build PX4 with the firmware
+**1. Build PX4 with the firmware.** Follow `firmware/APPLY.md`: copy the four modules
+and five messages, copy the modified `core/` files over the stock ones, enable the
+modules in the SITL board config, log the status topics, install the PID-Piper models
+and (for IMU runs) the IMU-noise model, then `make px4_sitl gz_x500`.
 
-Follow **`firmware/APPLY.md`** to copy the three modules and three messages into a
-PX4-Autopilot checkout, enable them in the SITL board config, log their status topics,
-install the IMU-noise model (Experiment 2), and build:
-
-```bash
-cd $PX4_AUTOPILOT_DIR
-make px4_sitl gz_x500
-```
-
-### 2. Point the harness at your checkout
-
-The harness reads all machine-specific paths from environment variables, so the code
-contains no absolute paths.
+**2. Point the harness at your checkout.** The scripts read machine-specific paths
+from environment variables, so no absolute paths are baked in:
 
 ```bash
-# Required: your PX4-Autopilot checkout (built as above).
-export PX4_AUTOPILOT_DIR="/path/to/PX4-Autopilot"
-
-# Optional: a virtualenv 'activate' script that provides mavsdk + pymavlink.
-# If unset, the current python3 on PATH is used for the mission and injector.
-export SITL_VENV_ACTIVATE="/path/to/venv/bin/activate"
+export PX4=/path/to/PX4-Autopilot                       # your built checkout
+export PID_PIPER_MODEL_DIR=$PX4/src/modules/pid_piper/models   # PID-Piper runs
+# PX4_LOG defaults to $PX4/build/px4_sitl_default/rootfs/log; override if it moved.
 ```
 
-Inspect the composed attack commands without launching anything:
+## Running a PX4 experiment
+
+A run has three steps, in two terminals:
+
+1. **Fly** (terminal A) -- launches PX4 + Gazebo, sets the detection/recovery
+   parameters, and flies. Every defense switch is a flag; unset flags go to PX4's
+   default so no stale parameter from a previous run leaks in. `--help` lists them all.
+2. **Attack** (terminal B) -- once the vehicle is cruising, run the spoofer; it injects
+   the attack and writes an attack-window sidecar (`gps_spoof_last.json`) next to the
+   scripts.
+3. **Collect** -- after the flight lands, harvest the newest N logs into a named arm:
 
 ```bash
-cd harness
-python exp1_detector_interface.py --profile step --overt-m 30 --dry-run
+python3 harness/collect.py <arm_tag> [N=3] [--rq1] [--no-attack]
 ```
 
-## Running the experiments
+`collect.py` copies the ULogs, extracts the metrics, plots each run, and appends to
+`harness/out/results.csv` (RQ1 uses `--rq1` and `results_rq1.csv`).
 
-Each invocation runs **both** detector configurations back to back (SAVIOR-driven and
-statistical-driven recovery) under an identical attack, launching and tearing down PX4
-for each. A run takes several minutes per configuration.
-
-### Experiment 1 — overt step, detector interface
+### RQ1 -- detection timing (SSR)
 
 ```bash
-# 30 m cross-track step, 2 s checkpoint horizon (both detectors drive the same recovery)
-python exp1_detector_interface.py --profile step --overt-m 30 --overt-s 15 --ckpt-s 2.0
+# Terminal A: offboard flight, SSR recovery, forced detection (sweep SAVREC_FORCE / latency).
+python3 harness/fly_to_point.py --savrec-en 1 --savrec-mode 1 --savrec-detsrc 0 --savrec-force 1
 
-# sweep the step size to find each detector's sensitivity floor
-for m in 3 5 10 30; do
-  python exp1_detector_interface.py --profile step --overt-m "$m" --overt-s 15 --ckpt-s 2.0
-done
+# Terminal B: two-phase stealth(8 m, under SAVIOR slack)->overt(20 m) attack.
+python3 harness/rq1_spoof.py --stealth-north 8 --stealth-time 15 \
+    --overt-north 20 --overt-time 10 --delay 10
+
+python3 harness/collect.py 1b_stealth_recov_on --rq1
 ```
 
-### Experiment 2 — stealthy ramp and checkpoint poisoning
+### RQ2 -- detector clearing vs latching
 
 ```bash
-# (a) Pure stealthy ramp: 0.5 m/s to 20 m over 40 s, no trigger. With a sensitive
-#     detector (allowance 1.0) the CUSUM is caught only after a large latency; SAVIOR
-#     never fires. Shows detection latency vs ramp duration.
-python exp1_detector_interface.py --profile ramp \
-    --ramp-peak 20 --ramp-s 40 --ramp-hold 1 --ramp-age 8 \
-    --ramp-trigger-m 0 --ramp-trigger-rate 0 \
-    --stat-allow 1.0 --stat-thresh 40 --ckpt-s 2.0
+# Terminal A: SSR recovery driven by the statistical detector.
+python3 harness/fly_to_point.py --savrec-en 1 --savrec-mode 1 --savrec-detsrc 1
 
-# (b) Checkpoint poisoning: bank a stealthy 3.58 m offset, hold it past the 2 s
-#     rollback horizon, then a loud trigger fires detection so recovery rolls back
-#     INTO the banked (poisoned) window and reconstructs from a deviated state.
-python exp1_detector_interface.py --profile ramp \
-    --ramp-peak 3.58 --ramp-s 8 --ramp-hold 1 --ramp-age 60 \
-    --ramp-trigger-m 25 --ckpt-s 2.0
+# Terminal B, clearing arm: a SHORT attack the detector clears from.
+python3 harness/gps_spoof.py --north 15 --duration 10 --delay 20
+python3 harness/collect.py 2a_statdet_clearing
+
+# Terminal B, latching arm: a LONGER attack that keeps the detector latched.
+python3 harness/gps_spoof.py --north 15 --duration 40 --delay 20
+python3 harness/collect.py 2b_savior_latching
 ```
 
-Useful parameters (see `--help` for the full list):
+### RQ3 -- IMU attack composition (PID-Piper)
 
-| Flag | Meaning |
+```bash
+# Terminal A: waypoint mission (PID-Piper needs the mission's position-setpoint
+# features), PID-Piper detection+recovery, triggered by its own detector.
+python3 harness/fly_mission.py --pidpiper-en 1 --pp-detsrc 2
+
+# Terminal B: yaw-rate gyro bias once in cruise.
+python3 harness/imu_spoof.py --gz 0.3 --duration 15 --delay 12
+python3 harness/collect.py 3b_gyro_pidpiper
+
+# SAVIOR IMU-component trigger instead of PID-Piper's own detector:
+#   fly with --pp-detsrc 3, collect as 3c_gyro_savior_imu
+```
+
+Clean baselines (no attack) use `--no-attack`:
+
+```bash
+python3 harness/fly_mission.py              # no defenses, no attack
+python3 harness/collect.py 0a_clean_nodef --no-attack
+```
+
+## PID-Piper models
+
+The runtime models ship ready to use in `firmware/modules/pid_piper/models/`, so no
+training is needed to run the experiments. `pid_piper_ml/` documents how they are
+trained and exported (the LSTM trainer, the 18-feature schema, and a runnable
+column-reduced dataset). See `pid_piper_ml/README.md`.
+
+## SpecGuard (RQ1 / RQ2)
+
+SpecGuard is a separate upstream testbed, so we do not redistribute it. `specguard/`
+holds only the three scripts we wrote from scratch; get SpecGuard and make the
+following changes.
+
+**1. Get SpecGuard.**
+
+```bash
+git clone https://github.com/DependableSystemsLab/specguard.git
+cd specguard && git checkout 5041dd2
+```
+
+It targets AirSim 1.8.1 + PX4 v1.13.3 (Python 3.8) and ships a Docker build under
+`docker/`; build and run the drone image per the upstream `docker/README.md`. The
+pretrained recovery policies it bundles (`drone/models/`) are what we evaluate.
+
+**2. Make two source changes.**
+
+* **`drone/modified_px4/EKF2.cpp`** (compiled into the container's PX4 1.13.3): inject
+  the attack at the estimator *output* -- add the attacker's NED GPS-position bias to
+  the published local/global position estimate, so the spoof surfaces at the EKF output
+  while the EKF's own innovations stay clean (forcing a residual-based detector to
+  catch it). Rebuild the PX4 binary in the container. Same idea as the PX4-main
+  `ekf2` SSR injection, ported to 1.13.3.
+* **`drone/recovery_env.py`**: expose the hooks the harness drives, replacing
+  SpecGuard's stock constant-magnitude `Attack` and oracle trigger -- apply
+  `attack.perturbation` each step (the time-varying bias from `sg_perturbation`); add a
+  `force_no_recovery` flag; gate the RL recovery on an external detector decision (our
+  2-state CUSUM) instead of the built-in oracle delay; and track/expose
+  `stealth_max_bias`. (`attack_env.py` itself is unchanged.)
+
+**3. Copy in the from-scratch scripts and run.**
+
+```bash
+cp specguard/drone/sg_run.py specguard/drone/sg_perturbation.py \
+   specguard/drone/sg_detector.py  <specguard>/drone/
+```
+
+| Script | Role |
 |---|---|
-| `--profile {step,ramp}` | overt step (Exp 1) or slow ramp (Exp 2) |
-| `--overt-m`, `--overt-s` | step magnitude (m, cross-track East) and duration (s) |
-| `--ramp-peak`, `--ramp-s` | ramp target offset (m) and ramp duration (s); rate = peak/ramp-s |
-| `--ramp-age` | how long the banked offset is held before any trigger (s) |
-| `--ramp-trigger-m` | loud step trigger after the bank (0 = pure stealthy, never triggers) |
-| `--ramp-trigger-rate` | sustained growing trigger (m/s) that keeps recovery engaged |
-| `--ckpt-s` | recovery rollback horizon `SAVREC_CKPT_S` (s) |
-| `--stat-allow`, `--stat-thresh` | CUSUM allowance (m) and alarm threshold (m·samples) |
-| `--only {savior,stat}` | run just one detector configuration |
-| `--dry-run` | print the plan and exit |
-
-## Output files
-
-Each run creates a timestamped directory `exp1_detiface_<YYYYMMDD_HHMMSS>/` containing:
-
-* `config.json` — the exact arguments used;
-* `savior/` and `stat/` — one subdirectory per detector configuration, each with:
-  * `flight.ulg` — the PX4 flight log (the primary artifact);
-  * `px4.log`, `automation.log`, `inject.log` — console logs from PX4, the mission,
-    and the injector;
-* `results.csv` — the harness's per-configuration deviation metrics (peak / integrated
-  deviation over the attack window, time-in-recovery, final deviation).
-
-## Analysis
-
-`results.csv` holds the deviation metrics. For the detection-latency and
-reconstruction-drift metrics, run the analyzer on a flight log:
+| `sg_run.py` | episode driver: injects the waveform, gates recovery on the detector, flies the native policy, reports the ground-truth outcome. `--compare` runs clean / attack-no-recovery / attack-recovery. |
+| `sg_perturbation.py` | the parameterized GPS-bias waveform (`constant`, `ramp`, `stealth_overt`, `reconstruction`). |
+| `sg_detector.py` | a Python port of the PX4 `stat_detector` module (same 2-state CUSUM, same `STATDET_THRESH`/`STATDET_ALLOW`). |
 
 ```bash
-python analyze_flight.py exp1_detiface_<...>/stat/flight.ulg --onset-thresh 0.4
+# RQ1 -- stealth-poisoned reconstruction, detector latched (runaway):
+python sg_run.py -d -c configs/NH/nh_gps.yaml -lr models/nh_gps.zip \
+    --shape reconstruction --mag 62 --dir 1.5708 --dur 40 --p1 0.25 --p2 1.0 --compare
+
+# RQ2 -- short attack, detector clears, recovery hands back (bounded):
+python sg_run.py -d -c configs/NH/nh_gps.yaml -lr models/nh_gps.zip \
+    --shape reconstruction --mag 11 --dir 1.5708 --dur 40 --p1 0.25 --p2 0.5 --compare
 ```
 
-It reports, for both detectors: detection latency = time(first sustained flag) −
-time(attack onset); and, during the recovery-active window, the reconstruction error
-`|recovery position − groundtruth|` split into cross-track (attack axis) and along-track
-(mission-travel axis, where IMU drift accumulates) components. Use a lower
-`--onset-thresh` (e.g. 0.4) for stealthy ramps whose innovation stays small.
-
-## Reproducibility and notes
-
-* **SITL is not bit-reproducible.** Gazebo/EKF2 timing and the IMU noise model are
-  stochastic, so reruns of the same configuration will not be byte-identical.
-
-* **IMU-noise model.** A stock SITL IMU is near-ideal and does not drift, so without the
-  model in `firmware/model/` the recovery reconstruction holds flat rather than drifting.
-  The supplied levels (~10 °/hr gyro bias instability, ~0.5 mg accel) are
-  cheap-MEMS-representative; scale `dynamic_bias_stddev` in the model to match a specific
-  IMU. For Experiment 1 (no long IMU coast) the model is optional.
-
-* **Anonymization.** This package has been prepared for double-blind review: all paths
-  are environment-driven, and author/machine identifiers have been removed from the
-  code. Reused third-party components (e.g. the SAVIOR-style reference monitor) carry
-  their identifying headers removed for review; original attribution will be restored in
-  the non-anonymous release.
+`--mag` is the reconstruction poison magnitude (m), `--p1` the trigger-latency
+fraction, `--p2` the clear-onset fraction (`>= 1` => the detector never clears and
+latches). The attack "works" when the attack/recovery arm stays far from clean.
