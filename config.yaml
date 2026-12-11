@@ -271,6 +271,57 @@ venues:
         type: journal
 
   # ---------------------------------------------------------------------------
+  mobile_systems:
+    enabled: true
+    note: "Drone and vehicle sensing-security work frequently appears here."
+    entries:
+      - name: "ACM International Conference on Mobile Systems, Applications, and Services"
+        short: "MobiSys"
+        aliases: ["acm sigmobile international conference on mobile systems applications and services",
+                  "international conference on mobile systems applications and services",
+                  "mobisys", "acm mobisys"]
+        dblp: "conf/mobisys"
+        type: conference
+      - name: "ACM International Conference on Mobile Computing and Networking"
+        short: "MobiCom"
+        aliases: ["acm ieee international conference on mobile computing and networking",
+                  "acm international conference on mobile computing and networking",
+                  "mobicom", "acm mobicom"]
+        dblp: "conf/mobicom"
+        type: conference
+      - name: "ACM Conference on Embedded Networked Sensor Systems"
+        short: "SenSys"
+        aliases: ["acm international conference on embedded networked sensor systems",
+                  "acm conference on embedded networked sensor systems", "sensys", "acm sensys"]
+        dblp: "conf/sensys"
+        type: conference
+
+  # ---------------------------------------------------------------------------
+  vehicles_iot:
+    enabled: true
+    entries:
+      - name: "IEEE Transactions on Intelligent Transportation Systems"
+        short: "T-ITS"
+        aliases: ["ieee transactions on intelligent transportation systems",
+                  "ieee transactions on intelligent transportation systems print", "t-its", "tits"]
+        dblp: "journals/tits"
+        type: journal
+      - name: "IEEE Internet of Things Journal"
+        short: "IoT-J"
+        aliases: ["ieee internet of things journal", "iot-j", "iotj"]
+        dblp: "journals/iotj"
+        type: journal
+      - name: "Workshop on Automotive and Autonomous Vehicle Security (NDSS)"
+        short: "AutoSec"
+        # DBLP stream key not verified (dblp.org was unreachable when this was
+        # added); matched by name only until a key is filled in.
+        aliases: ["workshop on automotive and autonomous vehicle security", "autosec",
+                  "international workshop on automotive and autonomous vehicle security",
+                  "proceedings fourth international workshop on automotive and autonomous vehicle security"]
+        dblp: ""
+        type: conference
+
+  # ---------------------------------------------------------------------------
   navigation_aerospace:
     enabled: true
     note: "Relevant given the GNSS-spoofing weight of the corpus."
@@ -293,290 +344,481 @@ venues:
         type: journal
 
 # =============================================================================
-# 2. QUERIES
+# 2. QUERIES (retrieval)
 #
-# Queries are composed from reusable term blocks so the search stays aligned
-# with the inclusion criteria and is easy to audit in the appendix.
+# Targeted queries: (platform) AND (physical sensor/actuator threat) AND
+# (detection | recovery). Retrieval is deliberately a little wider than the
+# inclusion criteria; section 3 (screening) decides what enters the corpus.
+#
+# S2 bulk syntax notes (verified against the API):
+#   * a trailing * is a prefix wildcard (detect* -> detection, detector, ...)
+#   * quoted phrases are stemmed ("sensor attack" also hits "sensor attacks");
+#     * is NOT allowed inside a quoted phrase
+#   * hyphenated terms are quoted automatically, so '-' is never negation
 # =============================================================================
 
 terms:
 
   platform:
     - "autonomous robot"
-    - "robotic vehicle"
-    - "autonomous mobile robot"
     - "mobile robot"
+    - "robotic vehicle"
+    - "robotic autonomous vehicle"
     - "autonomous vehicle"
-    - "unmanned aerial vehicle"
-    - "UAV"
-    - "drone"
-    - "quadrotor"
+    - "autonomous driving"
+    - "self-driving"
+    - "aerial vehicle"
+    - "unmanned aerial system"
     - "unmanned ground vehicle"
+    - "UAV*"
+    - "drone*"
+    - "quadrotor*"
+    - "quadcopter*"
+    - "multirotor*"
+    - "rover*"
 
-  attack_sensor:
+  # Physical-channel threats to sensors and actuators.
+  threat_physical:
     - "sensor attack"
     - "sensor spoofing"
+    - "spoofing attack"
     - "GPS spoofing"
     - "GNSS spoofing"
-    - "false data injection"
+    - "physical attack"
+    - "cyber-physical attack"
     - "signal injection"
     - "acoustic injection"
-    - "replay attack"
-    - "jamming"
+    - "acoustic attack"
+    - "transduction attack"
+    - "electromagnetic interference"
+    - "laser attack"
+    - "LiDAR spoofing"
+    - "camera spoofing"
     - "sensor deception"
-    - "adversarial perturbation"
-
-  attack_actuator:
+    - "deception attack"
+    - "sensor tampering"
     - "actuator attack"
-    - "command injection"
-    - "control signal injection"
-    - "PWM injection"
-    - "actuator command manipulation"
+    - "false data injection"
+    - "stealthy attack"
+    - "localization attack"
+
+  # Papers that say only "attacks" but are clearly about the control loop
+  # (Choi et al. CCS'18, SAVIOR) are reached through this context block.
+  attack_any:
+    - "attack*"
+    - "spoof*"
+  control_context:
+    - "autopilot"
+    - "flight controller"
+    - "flight control"
+    - "control invariant"
+    - "physical invariant"
+    - "physics-based"
+    - "actuator*"
+    - "PX4"
+    - "ArduPilot"
+    - "IMU"
+
+  # Defense phrases that are already attack-specific, for papers that name the
+  # threat only as "attacks" (SCVMON, attack-resilient estimators, ...).
+  defense_attack_phrase:
+    - "attack detection"
+    - "attack detector"
+    - "detecting attacks"
+    - "detect attacks"
+    - "attack recovery"
+    - "recovery from attacks"
+    - "attack-resilient"
+    - "attack resilience"
+    - "resilient to attacks"
+    - "attack diagnosis"
+    - "attack mitigation"
+    - "attack-tolerant"
+    - "secure state estimation"
+    - "resilient state estimation"
+    - "secure control"
+    - "spoofing detection"
+    - "anti-spoofing"
 
   defense_detection:
-    - "attack detection"
-    - "anomaly detection"
-    - "intrusion detection"
-    - "attack diagnosis"
-    - "fault detection and isolation"
+    - "detect*"
+    - "diagnos*"
+    - "anomal*"
+    - "identif*"
 
   defense_recovery:
-    - "attack recovery"
-    - "resilient control"
-    - "resilience"
-    - "mitigation"
-    - "safe recovery"
-    - "state reconstruction"
+    - "recover*"
+    - "resilien*"
+    - "mitigat*"
+    - "countermeasure*"
+    - "defen*"
+    - "fault tolerant"
+    - "secure state estimation"
+    - "retrofit*"
 
+  # Approach categories: NOT used for retrieval. Written to each corpus row
+  # as tags (det:<name> / rec:<name>) as a first-pass taxonomy label.
   approach_detection:
-    invariant_physics:
-      - "control invariant"
-      - "physical invariant"
-      - "physics-based detection"
-      - "dynamics consistency"
-    model_residual:
-      - "observer residual"
-      - "unknown input observer"
-      - "Kalman filter residual"
-      - "innovation sequence"
-      - "secure state estimation"
-    cross_sensor:
-      - "sensor fusion consistency"
-      - "multi-sensor consistency"
-      - "cross-modal consistency"
-      - "sensor redundancy"
-    perception:
-      - "perception attack detection"
-      - "LiDAR spoofing detection"
-      - "camera spoofing detection"
-      - "adversarial perception defense"
-    signal_auth:
-      - "signal authentication"
-      - "GNSS authentication"
-      - "navigation message authentication"
-      - "physical-layer authentication"
-      - "RF fingerprinting"
-    runtime_monitor:
-      - "runtime monitoring"
-      - "runtime verification"
-      - "specification monitoring"
-      - "signal temporal logic monitoring"
-      - "safety monitor"
-    side_channel:
-      - "side-channel monitoring"
-      - "power side channel actuator"
-
+    invariant_physics: ["invariant", "physics-based", "physical model", "dynamics model"]
+    model_residual: ["residual", "observer", "Kalman filter", "innovation", "secure state estimation"]
+    cross_sensor: ["sensor fusion", "multi-sensor", "cross-modal", "redundan", "consistency"]
+    perception: ["perception", "LiDAR", "camera", "object detection", "visual"]
+    signal_auth: ["authenticat", "receiver", "antenna", "correlation peak", "fingerprint", "physical-layer"]
+    runtime_monitor: ["runtime monitor", "runtime verification", "temporal logic", "STL", "safety monitor", "specification"]
+    side_channel: ["side-channel", "side channel", "acoustic", "PWM", "power analysis"]
+    learning_based: ["deep learning", "neural network", "machine learning", "LSTM", "autoencoder", "reinforcement learning"]
   approach_recovery:
-    signal_state_replacement:
-      - "state reconstruction under attack"
-      - "software sensor"
-      - "checkpoint and recovery"
-      - "sensor value recovery"
-    controller_replacement:
-      - "recovery controller"
-      - "fallback controller"
-      - "safety controller"
-      - "controller switching"
-      - "simplex architecture"
-    surrogate_parallel:
-      - "surrogate controller"
-      - "feed-forward controller"
-      - "parallel control"
-    hybrid:
-      - "diagnosis-guided recovery"
-      - "attack diagnosis and recovery"
-
-# ---------------------------------------------------------------------------
-# Composed queries. Each is (platform) AND (attack) AND (defense-or-approach).
-# `id` is used for provenance so every retained paper records which query found it.
-# ---------------------------------------------------------------------------
+    signal_state_replacement: ["state reconstruction", "software sensor", "virtual sensor", "checkpoint", "state estimation", "sensor substitution"]
+    controller_replacement: ["recovery controller", "fallback", "safety controller", "controller switching", "simplex", "safe landing", "fail-safe"]
+    surrogate_parallel: ["surrogate", "feed-forward", "feedforward", "parallel control", "digital twin"]
+    resilient_control: ["resilient control", "fault-tolerant control", "control barrier", "robust control", "sliding mode"]
+    hybrid: ["diagnosis-guided", "attack diagnosis", "root cause"]
 
 queries:
 
-  - id: det-sensor-broad
+  - id: det-physical
     phase: detection
-    blocks: [platform, attack_sensor, defense_detection]
+    blocks: [platform, threat_physical, defense_detection]
 
-  - id: det-actuator-broad
-    phase: detection
-    blocks: [platform, attack_actuator, defense_detection]
-
-  - id: det-invariant
-    phase: detection
-    blocks: [platform, attack_sensor, approach_detection.invariant_physics]
-
-  - id: det-residual
-    phase: detection
-    blocks: [platform, attack_sensor, approach_detection.model_residual]
-
-  - id: det-cross-sensor
-    phase: detection
-    blocks: [platform, attack_sensor, approach_detection.cross_sensor]
-
-  - id: det-perception
-    phase: detection
-    blocks: [platform, attack_sensor, approach_detection.perception]
-
-  - id: det-signal-auth
-    phase: detection
-    blocks: [platform, attack_sensor, approach_detection.signal_auth]
-
-  - id: det-runtime-monitor
-    phase: detection
-    blocks: [platform, attack_sensor, approach_detection.runtime_monitor]
-
-  - id: det-side-channel
-    phase: detection
-    blocks: [platform, attack_actuator, approach_detection.side_channel]
-
-  - id: rec-sensor-broad
+  - id: rec-physical
     phase: recovery
-    blocks: [platform, attack_sensor, defense_recovery]
+    blocks: [platform, threat_physical, defense_recovery]
 
-  - id: rec-actuator-broad
-    phase: recovery
-    blocks: [platform, attack_actuator, defense_recovery]
+  - id: det-control
+    phase: detection
+    blocks: [platform, attack_any, control_context, defense_detection]
 
-  - id: rec-state-replacement
+  - id: rec-control
     phase: recovery
-    blocks: [platform, attack_sensor, approach_recovery.signal_state_replacement]
+    blocks: [platform, attack_any, control_context, defense_recovery]
 
-  - id: rec-controller-replacement
-    phase: recovery
-    blocks: [platform, attack_sensor, approach_recovery.controller_replacement]
-
-  - id: rec-surrogate
-    phase: recovery
-    blocks: [platform, attack_sensor, approach_recovery.surrogate_parallel]
-
-  - id: rec-hybrid
-    phase: recovery
-    blocks: [platform, attack_sensor, approach_recovery.hybrid]
+  - id: attack-defense-phrase
+    phase: both
+    blocks: [platform, defense_attack_phrase]
 
 # ---------------------------------------------------------------------------
-# Seed papers: known systems whose titles do not contain the search terms.
-# Used as entry points for forward/backward citation chasing, and as a recall
-# check (if the systematic search misses these, the query set is too narrow).
+# Seed papers: known in-scope systems.
+#   * recall check: seed_recall.csv reports whether the systematic search
+#     (queries + DBLP sweep, after screening) found each one. A seed found only
+#     via snowball/seed injection means the queries or criteria are too narrow.
+#   * always included in the corpus; the screening decision is still recorded.
+#   * snowball roots (settings.snowball.include_seeds).
 # ---------------------------------------------------------------------------
 
 seeds:
   detection:
     - "Detecting Attacks Against Robotic Vehicles: A Control Invariant Approach"
     - "SAVIOR: Securing Autonomous Vehicles with Robust Physical Invariants"
-    - "Drift with Devil: Security of Multi-Sensor Fusion based Localization"
+    - "Drift with Devil: Security of Multi-Sensor Fusion based Localization in High-Level Autonomous Driving under GPS Spoofing"
   recovery:
     - "Software-based Realtime Recovery from Sensor Attacks on Robotic Vehicles"
     - "PID-Piper: Recovering Robotic Vehicles from Physical Attacks"
     - "Diagnosis-guided Attack Recovery for Securing Robotic Vehicles"
     - "SpecGuard: Specification Aware Recovery for Robotic Autonomous Vehicles"
 
+# =============================================================================
+# 3. SCREENING (inclusion criteria, applied identically to every source:
+#    queries, DBLP sweep, snowball)
+#
+# Applied to normalized title + abstract. Terms match at word starts and are
+# open at the end ("detect" matches detection, detector). In order:
+#
+#   E1  hard exclusion in the title (surveys, editorials, non-mobile robots)
+#   E2  soft exclusion (network/comms, ML-model attacks, non-robotic CPS) in
+#       the title, or >= 2 distinct soft terms in the abstract. Vetoed when the
+#       title names a physical threat (e.g. a federated-learning GPS-spoofing
+#       detector stays in).
+#   C1  platform: in the title, or >= platform_min_abstract mentions in the abstract
+#   C2  threat: a physical threat term, or an attack word plus a physical/control
+#       context term, with the attack word or threat in the title
+#   C3  defense contribution:
+#         include       defense term in the title (perception-task phrases such as
+#                       "object detection" are removed first), or a control-design
+#                       title ("... control ... under/against ... attack")
+#         attack-paper  title names an attack and no defense (kept separately,
+#                       useful for the threat-model section)
+#         include       otherwise, >= defense_min_abstract distinct defense terms
+#                       in the abstract
+# =============================================================================
+
+screening:
+  platform_min_abstract: 2
+  defense_min_abstract: 2
+
+  platform:
+    - "autonomous robot"
+    - "mobile robot"
+    - "robotic vehicle"
+    - "robotic autonomous vehicle"
+    - "autonomous vehicle"
+    - "autonomous driving"
+    - "self-driving"
+    - "aerial vehicle"
+    - "unmanned aerial system"
+    - "unmanned ground vehicle"
+    - "ground vehicle"
+    - "UAV"
+    - "UAS"
+    - "MAV"
+    - "drone"
+    - "quadrotor"
+    - "quadcopter"
+    - "multirotor"
+    - "multicopter"
+    - "rover"
+    - "robot"
+
+  threat_physical:
+    - "sensor attack"
+    - "attacks on sensors"
+    - "sensor spoofing"
+    - "spoofing attack"
+    - "spoof"
+    - "GPS spoofing"
+    - "GNSS spoofing"
+    - "physical attack"
+    - "signal injection"
+    - "injection attack"
+    - "acoustic injection"
+    - "acoustic attack"
+    - "transduction attack"
+    - "electromagnetic interference"
+    - "EMI attack"
+    - "EMI injection"
+    - "laser attack"
+    - "laser injection"
+    - "LiDAR spoofing"
+    - "camera spoofing"
+    - "IMU attack"
+    - "gyroscope"
+    - "sensor deception"
+    - "deception attack"
+    - "masquerade attack"
+    - "position deception"
+    - "localization attack"
+    - "sensor tampering"
+    - "sensor manipulation"
+    - "sensor falsification"
+    - "malicious sensor"
+    - "compromised sensor"
+    - "corrupted sensor"
+    - "actuator attack"
+    - "attacks on actuators"
+    - "actuator tampering"
+    - "sensor and actuator attack"
+    - "false data injection"
+    - "stealthy attack"
+    - "PWM"
+
+  attack_word: ["attack", "spoof", "deception", "malicious", "tamper", "compromis", "secure", "securing"]
+
+  physical_context:
+    - "sensor"
+    - "actuator"
+    - "autopilot"
+    - "ArduPilot"
+    - "PX4"
+    - "flight control"
+    - "control invariant"
+    - "physical invariant"
+    - "physics-based"
+    - "physical model"
+    - "IMU"
+    - "GPS"
+    - "GNSS"
+    - "LiDAR"
+    - "camera"
+    - "localization"
+    - "state estimation"
+    - "PWM"
+    - "motor"
+    - "control-based"
+    - "controller"
+
+  defense_title:
+    - "detect"
+    - "recover"
+    - "resilien"
+    - "mitigat"
+    - "countermeasure"
+    - "defen"
+    - "secure"
+    - "securing"
+    - "anomaly"
+    - "diagnos"
+    - "invariant"
+    - "tolerant"
+    - "monitor"
+    - "authenticat"
+    - "protect"
+    - "robust"
+    - "guard"
+    - "shield"
+    - "watermark"
+    - "anti-spoof"
+    - "antispoof"
+    - "retrofit"
+    - "recogni"
+    - "identif"
+    - "trustworth"
+
+  # Removed from the title before the defense_title check: a perception task
+  # named in an attack paper's title is not a defense.
+  perception_task:
+    - "3D object detection"
+    - "object detection"
+    - "obstacle detection"
+    - "lane detection"
+    - "traffic light detection"
+    - "detector"
+    - "depth estimation"
+
+  defense_abstract:
+    - "detect"
+    - "recover"
+    - "resilien"
+    - "mitigat"
+    - "countermeasure"
+    - "defen"
+    - "secure state estimation"
+    - "resilient state estimation"
+    - "anomaly"
+    - "diagnos"
+    - "invariant"
+    - "tolerat"
+    - "safe landing"
+    - "fail-safe"
+    - "reconstruct"
+    - "authenticat"
+    - "monitor"
+    - "securing"
+    - "robust against"
+    - "protect"
+
+  exclude_hard:
+    - "survey"
+    - "review"
+    - "SoK"
+    - "systematization"
+    - "editorial"
+    - "workshop"
+    - "tutorial"
+    - "soft robot"
+    - "soft growing"
+    - "origami"
+    - "gripper"
+    - "surgical"
+    - "3D printer"
+    - "particle jamming"
+    - "accelerator"
+
+  exclude_soft:
+    # ML-model attacks
+    - "adversarial example"
+    - "adversarial patch"
+    - "adversarial attack"
+    - "adversarial robustness"
+    - "adversarial sample"
+    - "adversarial machine learning"
+    - "adversarial training"
+    - "adversarial object"
+    - "backdoor"
+    - "model extraction"
+    - "federated"
+    # network / communication / IT security
+    - "blockchain"
+    - "network intrusion"
+    - "denial of service"
+    - "denial-of-service"
+    - "DoS attack"
+    - "communication"
+    - "protocol"
+    - "wireless"
+    - "internet of"
+    - "IoT"
+    - "FANET"
+    - "network security"
+    - "cloud"
+    - "storage"
+    - "task offloading"
+    - "covert communication"
+    - "physical layer security"
+    - "physical-layer security"
+    - "secrecy"
+    - "beamforming"
+    - "cellular"
+    - "eavesdrop"
+    - "man-in-the-middle"
+    - "malware"
+    - "ransomware"
+    - "privacy"
+    - "keystroke"
+    - "data collection"
+    - "CAN bus"
+    - "controller area network"
+    - "in-vehicle network"
+    - "platoon"
+    - "V2X"
+    - "V2V"
+    - "vehicular network"
+    - "vehicular ad hoc"
+    - "VANET"
+    # counter-drone and non-robotic CPS
+    - "anti-jamming"
+    - "anti-drone"
+    - "counter-UAV"
+    - "counter-drone"
+    - "drone detection"
+    - "UAV detection"
+    - "drone identification"
+    - "drone classification"
+    - "smart grid"
+    - "power grid"
+    - "power system"
+    - "industrial robot"
+    - "collaborative robot"
+    - "deepfake"
+    - "trajectory prediction"
+    - "semantic segmentation"
+
 # ---------------------------------------------------------------------------
 # Retrieval settings
 # ---------------------------------------------------------------------------
 
-relevance_terms:
-  # Extra terms used ONLY by the snowball topical filter, not by the queries.
-  # Query terms are deliberately precise; snowball matching runs over full
-  # abstracts, so slightly broader surface forms are useful here.
-  platform_extra:
-    - "autonomous driving"
-    - "robotic vehicle"
-    - "aerial vehicle"
-    - "ground vehicle"
-    - "self-driving"
-    - "rover"
-    - "robot"
-    # CPS surface forms: several in-scope detection/recovery works (e.g. the
-    # RTAS/RTSS line on attack recovery) never name a robot in the abstract and
-    # would otherwise be dropped. These are broad, so they lean on the attack
-    # AND defense conjunction to stay precise.
-    - "cyber-physical"
-    - "cyber physical"
-    - "cps"
-  attack_extra:
-    - "spoofing"
-    - "sensor spoofing"
-    - "physical attack"
-    - "acoustic attack"
-    - "electromagnetic interference"
-    - "gps spoofing"
-    - "actuator attack"
-    - "sensor attack"
-    # Surface forms that appear in titles of abstract-less records
-    - "stealthy attack"
-    - "cyber-physical attack"
-    - "attacks against"
-    - "attacks on"
-    - "signal injection"
-    - "sensor tampering"
-    # Bare stems. Many in-scope papers describe the threat only as "attacks"
-    # or "cyber-attacks" and never use a compound phrase, so requiring compound
-    # forms alone silently drops them (e.g. Fast Attack Recovery, RTAS'24).
-    # These are broad by design: precision comes from the platform gate, which
-    # rejects non-robotic security work regardless of attack vocabulary.
-    - "attack"          # covers attacks, attacker, cyber-attack, cyberattack
-    - "compromis"       # compromise, compromised, compromising
-    - "malicious"
-    - "tamper"
-    - "hijack"
-    - "falsif"          # falsify, falsified, falsification
-  defense_extra:
-    - "detect"
-    - "detection"
-    - "recovery"
-    - "recover"
-    - "mitigation"
-    - "resilient"
-    - "defense"
-    - "countermeasure"
-    # Defense-adjacent title vocabulary: vulnerability-finding and forensic
-    # work on the same attack surface (e.g. PGFUZZ, MAYDAY) belongs in the
-    # candidate pool even if it is not a detector or a recovery method.
-    - "securing"
-    - "secure"
-    - "safety"
-    - "fuzzing"
-    - "monitoring"
-    - "invariant"
-    - "accident"
-    - "forensic"
-    - "retrofitting"
-
 settings:
-  results_per_query: 200
-  match_strategy: "dblp_key_then_alias"   # prefer stable venue IDs over string matching
+  results_per_query: 0                    # 0 = page through every bulk result. The bulk
+                                          # endpoint is not relevance-ranked, so any cap
+                                          # keeps an arbitrary subset.
   require_venue_match: true               # drop anything not in an enabled venue group
+  server_venue_filter: false              # also pass the venue list to S2's `venue=` param.
+                                          # Only a speed-up now that results are uncapped,
+                                          # and it relies on S2's venue names (names with
+                                          # commas cannot be sent), so it can drop papers
+                                          # the DBLP-key match would have kept.
+  cache_dir: "cache/s2"                   # raw API responses; rerun with --refresh to bypass
+
+  dblp_sweep:
+    enabled: true
+    # Full DBLP dump (https://dblp.org/xml/dblp.xml.gz). Every paper at every
+    # enabled venue with a DBLP stream key, in the year window, whose TITLE
+    # names a platform and an attack/security term is enriched from S2 (abstract)
+    # and then screened like any other candidate. Catches papers the queries
+    # miss because S2 has no abstract for them.
+    dump_path: "data/dblp.xml.gz"
+
   snowball:
     enabled: true
+    source: openalex                      # openalex (no key needed) | s2 (needs S2_API_KEY
+                                          # in practice: keyless S2 throttles per paper)
     directions: ["backward", "forward"]
-    max_depth: 1
+    max_depth: 1                          # hops from the included set
+    neighbor_limit: 2000                  # per paper and direction; highly cited roots
+                                          # (e.g. Choi et al. CCS'18) exceed 200 citers
+    include_seeds: true                   # seeds are snowball roots too
     restrict_to_venues: true              # snowballed papers must also pass the venue filter
-    require_topical_match: true           # AND must match platform AND attack AND defense
-    relax_when_no_abstract: true          # if the index has no abstract, require only
-                                          # platform + (attack OR defense); titles usually
-                                          # name the defense but not the threat
-                                          # (e.g. SAVIOR, which has no S2 abstract)
-    apply_year_range: true                # AND must fall within meta.year_min..year_max
+    apply_year_range: true                # AND fall within meta.year_min..year_max
                                           # (the references/citations endpoints have no year
                                           #  parameter, so this is enforced client-side)
-  dedup_keys: ["doi", "s2_paper_id", "title_year"]
+    # Only papers that pass screening are expanded, and every neighbour is
+    # screened with the same rules before it enters the corpus.
+

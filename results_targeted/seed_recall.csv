@@ -1,0 +1,8 @@
+phase,seed,retrieved_systematic,included_systematic,screen_decision,screen_reason,found_by,venue
+detection,Detecting Attacks Against Robotic Vehicles: A Control Invariant Approach,True,True,include,C3:defense-in-title,det-physical;rec-physical;det-control;rec-control;attack-defense-phrase;dblp-sweep;snowball:backward;snowball:forward,CCS
+detection,SAVIOR: Securing Autonomous Vehicles with Robust Physical Invariants,True,True,include,C3:defense-in-title,dblp-sweep;snowball:backward;snowball:forward,USENIX Security
+detection,Drift with Devil: Security of Multi-Sensor Fusion based Localization in High-Level Autonomous Driving under GPS Spoofing,True,False,attack-paper,C3:attack-in-title,det-physical;rec-physical;dblp-sweep;snowball:backward;snowball:forward,USENIX Security
+recovery,Software-based Realtime Recovery from Sensor Attacks on Robotic Vehicles,True,True,include,C3:defense-in-title,det-physical;rec-physical;dblp-sweep;snowball:backward,RAID
+recovery,PID-Piper: Recovering Robotic Vehicles from Physical Attacks,True,True,include,C3:defense-in-title,rec-physical;attack-defense-phrase;dblp-sweep;snowball:backward;snowball:forward,DSN
+recovery,Diagnosis-guided Attack Recovery for Securing Robotic Vehicles,True,True,include,C3:defense-in-title,det-physical;rec-physical;attack-defense-phrase;dblp-sweep;snowball:backward;snowball:forward,AsiaCCS
+recovery,SpecGuard: Specification Aware Recovery for Robotic Autonomous Vehicles,True,True,include,C3:defense-in-title,rec-physical;dblp-sweep;snowball:backward;snowball:forward,CCS

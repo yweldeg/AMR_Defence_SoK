@@ -1,0 +1,217 @@
+origin,decision,reason,n
+dblp-sweep,attack-paper,C3:attack-in-title,27
+dblp-sweep,exclude,C1:no-platform,1
+dblp-sweep,exclude,C2:no-physical-threat,48
+dblp-sweep,exclude,E2:DoS attack,6
+dblp-sweep,exclude,E2:IoT,3
+dblp-sweep,exclude,"E2:IoT,data collection",1
+dblp-sweep,exclude,E2:VANET,1
+dblp-sweep,exclude,E2:adversarial attack,21
+dblp-sweep,exclude,"E2:adversarial attack,IoT",1
+dblp-sweep,exclude,"E2:adversarial attack,adversarial object",1
+dblp-sweep,exclude,"E2:adversarial attack,adversarial sample",1
+dblp-sweep,exclude,"E2:adversarial attack,adversarial training",1
+dblp-sweep,exclude,"E2:adversarial attack,cloud",1
+dblp-sweep,exclude,"E2:adversarial attack,data collection",1
+dblp-sweep,exclude,"E2:adversarial attack,keystroke",1
+dblp-sweep,exclude,"E2:adversarial attack,semantic segmentation",1
+dblp-sweep,exclude,"E2:adversarial attack,trajectory prediction",3
+dblp-sweep,exclude,"E2:adversarial machine learning,internet of",1
+dblp-sweep,exclude,E2:adversarial patch,3
+dblp-sweep,exclude,"E2:adversarial training,communication",1
+dblp-sweep,exclude,E2:backdoor,1
+dblp-sweep,exclude,"E2:backdoor,task offloading",1
+dblp-sweep,exclude,E2:beamforming,1
+dblp-sweep,exclude,E2:blockchain,6
+dblp-sweep,exclude,"E2:blockchain,cellular",1
+dblp-sweep,exclude,"E2:blockchain,communication",5
+dblp-sweep,exclude,"E2:blockchain,internet of",5
+dblp-sweep,exclude,"E2:blockchain,storage",1
+dblp-sweep,exclude,E2:cloud,1
+dblp-sweep,exclude,E2:collaborative robot,1
+dblp-sweep,exclude,E2:communication,16
+dblp-sweep,exclude,"E2:communication,IoT",1
+dblp-sweep,exclude,"E2:communication,V2V",1
+dblp-sweep,exclude,"E2:communication,V2X",1
+dblp-sweep,exclude,"E2:communication,cloud",1
+dblp-sweep,exclude,"E2:communication,data collection",1
+dblp-sweep,exclude,"E2:communication,eavesdrop",2
+dblp-sweep,exclude,"E2:communication,internet of",4
+dblp-sweep,exclude,"E2:communication,privacy",1
+dblp-sweep,exclude,"E2:communication,protocol",8
+dblp-sweep,exclude,"E2:communication,secrecy",1
+dblp-sweep,exclude,"E2:communication,smart grid",1
+dblp-sweep,exclude,"E2:communication,storage",1
+dblp-sweep,exclude,"E2:communication,wireless",10
+dblp-sweep,exclude,E2:denial of service,2
+dblp-sweep,exclude,"E2:denial of service,DoS attack",1
+dblp-sweep,exclude,E2:federated,3
+dblp-sweep,exclude,"E2:federated,internet of",1
+dblp-sweep,exclude,E2:industrial robot,1
+dblp-sweep,exclude,E2:internet of,2
+dblp-sweep,exclude,"E2:internet of,cloud",1
+dblp-sweep,exclude,"E2:internet of,data collection",1
+dblp-sweep,exclude,E2:keystroke,1
+dblp-sweep,exclude,E2:model extraction,1
+dblp-sweep,exclude,E2:platoon,2
+dblp-sweep,exclude,E2:privacy,6
+dblp-sweep,exclude,"E2:privacy,platoon",1
+dblp-sweep,exclude,E2:protocol,7
+dblp-sweep,exclude,"E2:protocol,FANET",1
+dblp-sweep,exclude,"E2:protocol,internet of",2
+dblp-sweep,exclude,"E2:protocol,man-in-the-middle",1
+dblp-sweep,exclude,"E2:protocol,vehicular ad hoc",1
+dblp-sweep,exclude,"E2:protocol,wireless",1
+dblp-sweep,exclude,"E2:secrecy,eavesdrop",1
+dblp-sweep,exclude,E2:task offloading,1
+dblp-sweep,exclude,E2:trajectory prediction,2
+dblp-sweep,exclude,E2:wireless,2
+dblp-sweep,exclude,"E2:wireless,physical layer security",1
+dblp-sweep,include,C3:defense-in-title,18
+queries,attack-paper,C3:attack-in-title,25
+queries,exclude,C1:no-platform,40
+queries,exclude,C2:no-physical-threat,18
+queries,exclude,C3:no-defense,2
+queries,exclude,E1:3D printer,1
+queries,exclude,E1:SoK,2
+queries,exclude,E1:survey,2
+queries,exclude,E2:CAN bus,3
+queries,exclude,E2:DoS attack,1
+queries,exclude,E2:IoT,3
+queries,exclude,E2:adversarial attack,3
+queries,exclude,"E2:adversarial attack,adversarial object",2
+queries,exclude,"E2:adversarial attack,federated",1
+queries,exclude,"E2:adversarial attack,power system",1
+queries,exclude,E2:adversarial example,1
+queries,exclude,"E2:adversarial example,adversarial machine learning",1
+queries,exclude,E2:adversarial machine learning,1
+queries,exclude,E2:adversarial object,1
+queries,exclude,E2:adversarial patch,2
+queries,exclude,E2:backdoor,3
+queries,exclude,E2:blockchain,1
+queries,exclude,"E2:blockchain,IoT",1
+queries,exclude,E2:cloud,1
+queries,exclude,E2:communication,4
+queries,exclude,"E2:communication,V2V",1
+queries,exclude,"E2:communication,controller area network",1
+queries,exclude,"E2:communication,internet of",3
+queries,exclude,"E2:communication,platoon",3
+queries,exclude,"E2:communication,protocol",1
+queries,exclude,"E2:communication,wireless",1
+queries,exclude,"E2:denial of service,DoS attack",3
+queries,exclude,"E2:denial of service,communication",1
+queries,exclude,"E2:denial of service,data collection",1
+queries,exclude,E2:federated,1
+queries,exclude,"E2:federated,privacy",1
+queries,exclude,"E2:federated,trajectory prediction",1
+queries,exclude,E2:in-vehicle network,2
+queries,exclude,E2:internet of,2
+queries,exclude,"E2:internet of,IoT",1
+queries,exclude,"E2:network intrusion,smart grid",1
+queries,exclude,E2:platoon,1
+queries,exclude,E2:privacy,1
+queries,exclude,"E2:privacy,drone detection",1
+queries,exclude,E2:protocol,3
+queries,exclude,"E2:protocol,IoT",1
+queries,exclude,"E2:wireless,data collection",1
+queries,exclude,"E2:wireless,privacy",1
+queries,include,C3:defense-in-abstract,8
+queries,include,C3:defense-in-title,80
+queries,include,seed,1
+snowball,attack-paper,C3:attack-in-title,3
+snowball,exclude,C1:no-platform,472
+snowball,exclude,C2:no-physical-threat,213
+snowball,exclude,C3:no-defense,5
+snowball,exclude,E1:SoK,7
+snowball,exclude,E1:review,11
+snowball,exclude,E1:surgical,2
+snowball,exclude,E1:survey,18
+snowball,exclude,"E1:survey,tutorial",1
+snowball,exclude,E2:CAN bus,1
+snowball,exclude,"E2:CAN bus,in-vehicle network",1
+snowball,exclude,E2:DoS attack,5
+snowball,exclude,"E2:DoS attack,platoon",1
+snowball,exclude,E2:IoT,14
+snowball,exclude,"E2:IoT,malware",1
+snowball,exclude,E2:V2X,2
+snowball,exclude,E2:adversarial attack,8
+snowball,exclude,"E2:adversarial attack,adversarial training",2
+snowball,exclude,"E2:adversarial attack,communication",1
+snowball,exclude,"E2:adversarial attack,wireless",2
+snowball,exclude,E2:adversarial example,5
+snowball,exclude,"E2:adversarial example,adversarial attack",2
+snowball,exclude,"E2:adversarial example,cloud",1
+snowball,exclude,"E2:adversarial example,malware",1
+snowball,exclude,"E2:adversarial example,privacy",3
+snowball,exclude,E2:adversarial machine learning,2
+snowball,exclude,"E2:adversarial machine learning,privacy",1
+snowball,exclude,E2:adversarial object,1
+snowball,exclude,E2:adversarial patch,5
+snowball,exclude,E2:adversarial robustness,2
+snowball,exclude,"E2:adversarial robustness,internet of",1
+snowball,exclude,E2:adversarial sample,2
+snowball,exclude,E2:adversarial training,1
+snowball,exclude,E2:anti-jamming,1
+snowball,exclude,E2:backdoor,2
+snowball,exclude,"E2:backdoor,cloud",1
+snowball,exclude,E2:blockchain,4
+snowball,exclude,"E2:blockchain,communication",1
+snowball,exclude,"E2:cellular,eavesdrop",1
+snowball,exclude,"E2:cellular,privacy",1
+snowball,exclude,E2:cloud,4
+snowball,exclude,"E2:cloud,privacy",1
+snowball,exclude,E2:communication,12
+snowball,exclude,"E2:communication,V2V",1
+snowball,exclude,"E2:communication,cellular",1
+snowball,exclude,"E2:communication,cloud",1
+snowball,exclude,"E2:communication,controller area network",3
+snowball,exclude,"E2:communication,internet of",5
+snowball,exclude,"E2:communication,man-in-the-middle",2
+snowball,exclude,"E2:communication,platoon",3
+snowball,exclude,"E2:communication,power grid",2
+snowball,exclude,"E2:communication,privacy",2
+snowball,exclude,"E2:communication,protocol",7
+snowball,exclude,"E2:communication,vehicular network",1
+snowball,exclude,"E2:communication,wireless",11
+snowball,exclude,E2:controller area network,1
+snowball,exclude,E2:data collection,1
+snowball,exclude,E2:denial of service,6
+snowball,exclude,"E2:denial of service,DoS attack",2
+snowball,exclude,"E2:denial of service,communication",2
+snowball,exclude,"E2:denial of service,protocol",2
+snowball,exclude,"E2:federated,blockchain",1
+snowball,exclude,E2:in-vehicle network,2
+snowball,exclude,E2:industrial robot,1
+snowball,exclude,E2:internet of,5
+snowball,exclude,"E2:internet of,IoT",6
+snowball,exclude,"E2:internet of,privacy",1
+snowball,exclude,"E2:internet of,trajectory prediction",1
+snowball,exclude,E2:malware,4
+snowball,exclude,"E2:malware,in-vehicle network",1
+snowball,exclude,E2:man-in-the-middle,1
+snowball,exclude,E2:network intrusion,1
+snowball,exclude,"E2:network intrusion,CAN bus",1
+snowball,exclude,E2:network security,1
+snowball,exclude,"E2:network security,vehicular network",1
+snowball,exclude,E2:platoon,11
+snowball,exclude,E2:privacy,2
+snowball,exclude,"E2:privacy,platoon",1
+snowball,exclude,"E2:privacy,smart grid",2
+snowball,exclude,E2:protocol,2
+snowball,exclude,"E2:protocol,cellular",1
+snowball,exclude,"E2:protocol,malware",1
+snowball,exclude,"E2:protocol,wireless",1
+snowball,exclude,E2:secrecy,1
+snowball,exclude,"E2:secrecy,eavesdrop",1
+snowball,exclude,E2:semantic segmentation,1
+snowball,exclude,E2:smart grid,3
+snowball,exclude,E2:trajectory prediction,1
+snowball,exclude,E2:wireless,9
+snowball,exclude,"E2:wireless,IoT",1
+snowball,exclude,"E2:wireless,V2V",1
+snowball,exclude,"E2:wireless,eavesdrop",1
+snowball,exclude,"E2:wireless,internet of",2
+snowball,exclude,off-venue,3726
+snowball,exclude,off-year,344
+snowball,include,C3:defense-in-abstract,2
+snowball,include,C3:defense-in-title,5

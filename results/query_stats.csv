@@ -1,6 +1,6 @@
 query,phase,fetched,kept
-det-sensor-broad,detection,200,11
-det-actuator-broad,detection,14,0
+det-sensor-broad,detection,200,10
+det-actuator-broad,detection,17,1
 det-invariant,detection,3,1
 det-residual,detection,9,1
 det-cross-sensor,detection,3,1
@@ -8,8 +8,8 @@ det-perception,detection,1,0
 det-signal-auth,detection,10,1
 det-runtime-monitor,detection,6,0
 det-side-channel,detection,0,0
-rec-sensor-broad,recovery,200,8
-rec-actuator-broad,recovery,19,0
+rec-sensor-broad,recovery,200,7
+rec-actuator-broad,recovery,23,1
 rec-state-replacement,recovery,1,1
 rec-controller-replacement,recovery,0,0
 rec-surrogate,recovery,0,0

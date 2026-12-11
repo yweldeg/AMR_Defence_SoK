@@ -1,0 +1,7 @@
+query,phase,source,total,fetched,at_venues,new,included_new,truncated
+det-physical,detection,bulk,1109,1109,128,128,53,False
+rec-physical,recovery,bulk,820,820,121,44,21,False
+det-control,detection,bulk,213,213,22,10,3,False
+rec-control,recovery,bulk,143,143,26,8,0,False
+attack-defense-phrase,both,bulk,925,925,99,52,11,False
+dblp-sweep,,dblp,159279,357,357,257,18,False

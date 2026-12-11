@@ -1,0 +1,18 @@
+{
+  "started_utc": "2026-11-03T23:56:52+00:00",
+  "finished_utc": "2026-11-03T23:56:58+00:00",
+  "config_sha1": "1c26e82c420c3c8fda8d807eae3aec6696c227de",
+  "git_commit": "fa9be42f8b175b4e8a9886fdd01b3e1cd3cdc379",
+  "s2_api_key": false,
+  "s2_requests": 0,
+  "s2_cached_responses": 26,
+  "snowball_source": "openalex",
+  "snowball_requests": 0,
+  "snowball_failed_lookups": [],
+  "cache_dir": "cache/s2",
+  "candidates_screened": 509,
+  "included": 114,
+  "attack_papers": 55,
+  "excluded": 340,
+  "seen_before_venue_filter": 2151
+}
